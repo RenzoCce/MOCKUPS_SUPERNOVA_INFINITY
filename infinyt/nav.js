@@ -61,6 +61,7 @@
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
     back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     collapse:
       '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15.5 10l-2 2 2 2"/>',
   };
@@ -153,9 +154,9 @@
       --sb-active-bg: var(--action, var(--primary)); --sb-active-fg: #fff; --sb-card: #222020; }
     .rail.sb[data-marca="supernova"] { --sb-fg: rgba(255,255,255,.8); --sb-strong: #fff; --sb-hover: rgba(255,255,255,.12);
       --sb-line: rgba(255,255,255,.18); --sb-active-bg: var(--sn-primary-soft, #fff); --sb-active-fg: var(--sn-primary-ink, #3b2560); --sb-card: rgba(255,255,255,.12); }
-    @media (min-width: 601px) {
+    @media (min-width: 1024px) {
       .app { grid-template-columns: var(--sb-w) minmax(0, 1fr) !important; }
-      .rail.sb { position: sticky; top: 0; height: 100vh; }
+      .rail.sb { position: sticky; top: 0; height: 100dvh; }
     }
     .rail.sb { background: var(--sb-bg); border-right: 1px solid var(--sb-line) !important; display: flex !important; flex-direction: column;
       align-items: stretch !important; gap: 0 !important; padding: 14px 10px 12px !important; min-width: 0; overflow: hidden; color: var(--sb-fg); }
@@ -171,6 +172,8 @@
       background: transparent; border: 0; cursor: pointer; transition: background-color 120ms ease, color 120ms ease, transform 120ms var(--ease-out, ease-out); }
     .sb-btn:active { transform: scale(.94); }
     .sb-btn svg { width: 18px; height: 18px; }
+    .sb-menu { display: none; }
+    .sb-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
     .sb-list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 2px;
       margin: 0 -6px; padding: 8px 6px; border-top: 1px solid var(--sb-line); border-bottom: 1px solid var(--sb-line);
       scrollbar-width: thin; scrollbar-color: var(--sb-line) transparent; }
@@ -197,36 +200,36 @@
     @media (hover: hover) and (pointer: fine) {
       .sb-item:not([aria-current="page"], [aria-disabled]):hover, .sb-btn:hover, .sb-user:not([aria-disabled]):hover { background: var(--sb-hover); color: var(--sb-strong); }
     }
-    /* Contraído con mouse: se despliega al pasar el cursor (en tablet angosta, siempre contraído) */
-    @media (min-width: 601px) and (hover: hover) and (pointer: fine) {
+    /* Contraído con mouse: se despliega al pasar el cursor. */
+    @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
       ${overlayCss(':root[data-sb-collapsed]')}
     }
-    @media (min-width: 601px) and (max-width: 900px) {
-      :root { --sb-w: 72px; } .sb-toggle { display: none !important; }
-    }
-    @media (min-width: 601px) and (max-width: 900px) and (hover: hover) and (pointer: fine) {
-      ${overlayCss(':root')}
-    }
-    /* Contraído en pantallas táctiles: solo íconos, sin depender del cursor */
-    @media (min-width: 601px) and (hover: none), (min-width: 601px) and (pointer: coarse) {
+    @media (min-width: 1024px) and (hover: none), (min-width: 1024px) and (pointer: coarse) {
       ${collapsedCss(':root[data-sb-collapsed]')}
     }
-    @media (min-width: 601px) and (max-width: 900px) and (hover: none), (min-width: 601px) and (max-width: 900px) and (pointer: coarse) {
-      ${collapsedCss(':root')}
+    /* Barra superior y lista desplegable en celular y tablet. */
+    @media (max-width: 1023px) {
+      .app:has(> .rail.sb) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+      .rail.sb { flex-direction: row; align-items: center !important; align-self: start; height: auto;
+        padding: 6px 12px !important; gap: 6px !important; position: sticky; top: 0; z-index: 15;
+        overflow: visible; border-right: 0 !important; border-bottom: 1px solid var(--sb-line); }
+      .sb-brand { flex: 1; padding: 0; gap: 8px; }
+      .sb-name small, .sb-toggle { display: none; }
+      .sb-logo { width: 44px; height: 44px; }
+      .sb-menu { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto;
+        min-height: 44px; padding-inline: 10px; border: 1px solid var(--sb-line); color: var(--sb-strong); font-size: 15px; }
+      .sb-back { width: 44px; min-height: 44px; padding: 0; margin: 0; justify-content: center; }
+      .sb-back .sb-label { display: none; }
+      .sb-content { position: absolute; inset-block-start: 100%; inset-inline-end: 0; width: min(100%, 340px);
+        max-height: calc(100dvh - 60px); padding: 8px 12px 12px; background: var(--sb-bg);
+        border: 1px solid var(--sb-line); border-radius: 0 0 12px 12px; box-shadow: 0 12px 28px rgba(0,0,0,.2); }
+      .rail.sb:not([data-menu-open]) .sb-content { display: none; }
+      .sb-list { margin: 0; padding: 4px; border-top: 0; }
+      .sb-content .sb-item { min-height: 44px; }
+      .sb-user { margin-top: 8px; }
+      .sb-logout { margin-top: 4px; }
     }
-    /* Móvil: barra superior con íconos */
-    @media (max-width: 600px) {
-      .rail.sb { flex-direction: row !important; align-items: center !important; height: auto; padding: 8px 12px !important; gap: 8px !important;
-        position: sticky; top: 0; z-index: 15; overflow-x: auto; border-right: 0 !important; border-bottom: 1px solid var(--sb-line); }
-      .sb-brand { padding: 0; flex-direction: row; }
-      .sb-name, .sb-label, .sb-user-txt, .sb-toggle { display: none !important; }
-      .sb-list { flex-direction: row; overflow: visible; border: 0; margin: 0; padding: 0; }
-      .sb-item { width: 40px; padding: 0; justify-content: center; }
-      .sb-back { margin: 0; }
-      .sb-user { margin: 0 0 0 auto; padding: 0; background: transparent; }
-      .sb-logout { margin: 0; flex: none; }
-    }
-    .sb-toast { position: fixed; left: 50%; bottom: 24px; z-index: 90; transform: translateX(-50%); padding: 10px 16px; border-radius: 10px;
+    .sb-toast { position: fixed; left: 50%; bottom: 24px; z-index: 90; transform: translateX(-50%); padding: 10px 16px; border-radius: 10px; width: max-content; max-width: calc(100% - 24px);
       background: #151515; color: #fff; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.2); transition: opacity 200ms ease, transform 200ms var(--ease-out, ease-out); }
     .sb-toast[data-closed] { opacity: 0; transform: translate(-50%, 8px); pointer-events: none; }
     @media (prefers-reduced-motion: reduce) { .sb-btn, .sb-item, :root, .sb-item svg, .sb-user, .sb-toast, .rail.sb, .rail.sb::after, .sb-label, .sb-name, .sb-user-txt, .sb-toggle { transition: none !important; } }
@@ -262,12 +265,15 @@
         <button type="button" class="sb-btn sb-toggle" aria-label="Contraer panel" title="Contraer o expandir el panel">${svg('collapse')}</button>
       </div>
       ${showBack ? `<button type="button" class="sb-item sb-back" title="Atrás (Alt + ←)">${svg('back')}<span class="sb-label">Atrás</span></button>` : ''}
-      <div class="sb-list">${MENU.map(item).join('')}</div>
-      <${usuario} class="sb-user"${usuario === 'a' ? ` href="${PAGES.perfil}" title="Mi perfil"${isCurrent(PAGES.perfil) ? ' aria-current="page"' : ''}` : ' aria-disabled="true"'}>
-        <span class="sb-avatar" aria-hidden="true">RC</span>
-        <span class="sb-user-txt"><b>Renzo Ccente</b><small>Superadmin</small></span>
-      </${usuario}>
-      <button type="button" class="sb-item sb-logout" title="Cerrar Sesión">${svg('logout')}<span class="sb-label">Cerrar Sesión</span></button>`;
+      <button type="button" class="sb-btn sb-menu" aria-controls="sb-content" aria-expanded="false">${svg('menu')}Módulos</button>
+      <div class="sb-content" id="sb-content">
+        <div class="sb-list">${MENU.map(item).join('')}</div>
+        <${usuario} class="sb-user"${usuario === 'a' ? ` href="${PAGES.perfil}" title="Mi perfil"${isCurrent(PAGES.perfil) ? ' aria-current="page"' : ''}` : ' aria-disabled="true"'}>
+          <span class="sb-avatar" aria-hidden="true">RC</span>
+          <span class="sb-user-txt"><b>Renzo Ccente</b><small>Superadmin</small></span>
+        </${usuario}>
+        <button type="button" class="sb-item sb-logout" title="Cerrar Sesión">${svg('logout')}<span class="sb-label">Cerrar Sesión</span></button>
+      </div>`;
 
     const toggle = rail.querySelector('.sb-toggle');
     const syncToggle = () => {
@@ -292,7 +298,44 @@
     });
     rail.addEventListener('pointerleave', () => rail.removeAttribute('data-sb-reposo'));
     rail.querySelector('.sb-back')?.addEventListener('click', goBack);
+
+    const menu = rail.querySelector('.sb-menu');
+    const list = rail.querySelector('.sb-list');
+    const active = list.querySelector('[aria-current="page"]');
+    const centerActive = () => {
+      if (!active || !list.clientHeight) return;
+      const position = active.getBoundingClientRect().top - list.getBoundingClientRect().top;
+      list.scrollTop += position - (list.clientHeight - active.offsetHeight) / 2;
+    };
+    const setMenuOpen = (open) => {
+      rail.toggleAttribute('data-menu-open', open);
+      menu.setAttribute('aria-expanded', String(open));
+      if (open) centerActive();
+    };
+    const compactNav = matchMedia('(max-width: 1023px)');
+    menu.addEventListener('click', () => setMenuOpen(!rail.hasAttribute('data-menu-open')));
+    document.addEventListener('click', (event) => {
+      if (!rail.contains(event.target)) setMenuOpen(false);
+    });
+    document.addEventListener('focusin', (event) => {
+      if (!rail.contains(event.target)) setMenuOpen(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !rail.hasAttribute('data-menu-open')) return;
+      setMenuOpen(false);
+      menu.focus();
+    });
+    compactNav.addEventListener('change', () => {
+      setMenuOpen(false);
+      if (!compactNav.matches) centerActive();
+    });
+    centerActive();
+
     rail.querySelector('.sb-logout').addEventListener('click', () => {
+      if (rail.hasAttribute('data-menu-open')) {
+        setMenuOpen(false);
+        menu.focus();
+      }
       let t = document.querySelector('.sb-toast');
       if (!t) { t = document.createElement('div'); t.className = 'sb-toast'; t.setAttribute('role', 'status'); t.toggleAttribute('data-closed', true); document.body.append(t); }
       t.textContent = 'Cerrar Sesión: en el mockup la sesión no se cierra.';
@@ -301,23 +344,6 @@
       t._timer = setTimeout(() => t.setAttribute('data-closed', ''), 2600);
     });
 
-    // Deja visible el módulo actual dentro de la lista
-    const list = rail.querySelector('.sb-list');
-    const active = list.querySelector('[aria-current="page"]');
-    if (active)
-      list.scrollTop = Math.max(
-        0,
-        active.offsetTop -
-          list.offsetTop -
-          list.clientHeight / 2 +
-          active.offsetHeight / 2,
-      );
-    // En móvil la barra es horizontal
-    if (active && rail.scrollWidth > rail.clientWidth)
-      rail.scrollLeft = Math.max(
-        0,
-        active.offsetLeft - rail.clientWidth / 2 + active.offsetWidth / 2,
-      );
   }
 
   document.addEventListener('keydown', (e) => {

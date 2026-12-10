@@ -540,6 +540,19 @@
     #confirm #confirmAmt { font-size: 18px; padding-left: 10px; }
     .assign-pop { width: calc(100vw - 24px); left: -10px; bottom: calc(100% + 8px); max-height: calc(100dvh - 180px); }
   }
+
+  @media (max-width: 1023px) {
+    body:not([data-mode="pay"]) .app { height: auto; min-height: 100dvh; }
+    body:not([data-mode="pay"]) { overflow: auto; }
+    body:not([data-mode="pay"]) .workspace { grid-template-columns: minmax(0, 1fr); }
+    #catalogPanel { height: max(300px, 56dvh); }
+    body[data-mode="pay"] .pay-body { overflow-y: auto; }
+  }
+  @media (max-width: 600px) {
+    .catalog { grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); }
+    .pay-views { overflow-x: auto; flex: none; }
+    .pay-views [role="tab"] { min-height: 44px; }
+  }
 </style>
 <script src="modo.js"></script>
 <link rel="stylesheet" href="infinity.css">

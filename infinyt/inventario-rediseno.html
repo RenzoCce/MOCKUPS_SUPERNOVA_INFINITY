@@ -218,6 +218,33 @@
   .xls path { stroke: #fff; }
   :root[data-mode="oscuro"] .xls rect { fill: #7fd3a1; }
   :root[data-mode="oscuro"] .xls path { stroke: #10261a; }
+
+  .tabs { overflow: auto hidden; flex: none; }
+  .tab { flex: none; }
+  .table-wrap { min-width: 0; max-width: 100%; }
+  @media (max-width: 1023px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 600px) {
+    .main { --space-page-x: 12px; --space-page-y: 14px; --space-block: 12px; }
+    .kpi { padding: 12px; grid-template-columns: minmax(0, 1fr); }
+    .kpi .go { grid-area: auto; }
+    .kpi .hint { white-space: normal; }
+    .toolbar .spacer { display: none; }
+    .search { min-width: 0; max-width: 100%; }
+    .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; }
+    .seg button { flex: 1 1 auto; justify-content: center; }
+    .range { flex-wrap: wrap; max-width: 100%; }
+    .date { width: min(132px, 41vw); min-width: 0; }
+    .pop, .toast { max-width: calc(100vw - 24px); }
+  }
+  @media (max-width: 359px) {
+    .kpis { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (pointer: coarse) {
+    .btn, .tab, .seg button, .select, .date, .search input { min-height: 44px; }
+    .select, .date, .search input { font-size: 16px; }
+  }
 </style>
 <script src="modo.js"></script>
 <link rel="stylesheet" href="infinity.css">

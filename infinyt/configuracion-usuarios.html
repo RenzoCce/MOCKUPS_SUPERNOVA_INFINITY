@@ -271,6 +271,31 @@
   .xls path { stroke: #fff; }
   :root[data-mode="oscuro"] .xls rect { fill: #7fd3a1; }
   :root[data-mode="oscuro"] .xls path { stroke: #10261a; }
+
+  .tabs { overflow: auto hidden; flex: none; }
+  .tab { flex: none; }
+  .table-wrap { min-width: 0; max-width: 100%; }
+  @media (max-width: 1023px) {
+    .form-foot { flex-wrap: wrap; }
+    .form-foot .missing { flex-basis: 100%; white-space: normal; overflow: visible; }
+  }
+  @media (max-width: 760px) {
+    .form-grid { grid-template-columns: minmax(0, 1fr); }
+    .form-scroll { overflow: visible; }
+  }
+  @media (max-width: 600px) {
+    .main { --space-page-x: 12px; --space-page-y: 14px; --space-card: 12px; --space-block: 12px; }
+    .seg:not(.state) { display: inline-flex; flex-wrap: wrap; max-width: 100%; }
+    .toolbar .spacer { display: none; }
+    .search { min-width: 0; max-width: 100%; }
+    .foot, .pager { flex-wrap: wrap; gap: 8px; }
+    .fields { grid-template-columns: minmax(0, 1fr); }
+    .pop, .toast { max-width: calc(100vw - 24px); }
+  }
+  @media (pointer: coarse) {
+    .btn, .tab, .seg button, .select, .search input, .field :is(input, select) { min-height: 44px; }
+    .select, .search input, .field :is(input, select) { font-size: 16px; }
+  }
 </style>
 <script src="modo.js"></script>
 <link rel="stylesheet" href="infinity.css">
