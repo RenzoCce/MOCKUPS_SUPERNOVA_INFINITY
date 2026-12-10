@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ventas — cobro integrado · Infinity</title>
+
+
+
+<style>
+  :root {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --radius: 12px;
+    --elev: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px -6px rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-size: 16px; color: var(--text); background: var(--bg);
+    overflow: hidden; -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  input, select { font: inherit; color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+  kbd { font-family: inherit; font-size: 13px; line-height: 1; color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 3px 5px; background: var(--bg); }
+
+  /* ---------- Shell ---------- */
+  .app { display: grid; grid-template-columns: 64px 1fr; height: 100vh; }
+  .rail { background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; }
+  .rail .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--action); color: #fff;
+    display: grid; place-items: center; font-weight: 700; margin-bottom: 14px; }
+  .rail .ico { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); }
+  .rail .ico.on { background: var(--primary-soft); color: var(--primary); }
+  .rail svg { width: 18px; height: 18px; }
+  .main { display: flex; flex-direction: column; min-height: 0; padding: var(--space-page-y) var(--space-page-x) var(--space-page-x); gap: var(--space-block); }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .topbar h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+  .topbar p { color: var(--muted); font-size: 15px; margin-top: 2px; }
+  .top-right { display: flex; align-items: center; gap: 12px; }
+  .status { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px;
+    border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-size: 15px; font-weight: 500; }
+  .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  /* Pasos */
+  .steps { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--muted); }
+  .step { display: inline-flex; align-items: center; gap: 6px; }
+  .step i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 13px; font-weight: 600; border: 1px solid var(--border-strong); background: var(--surface); }
+  .step.on { color: var(--text); font-weight: 500; }
+  .step.on i { background: var(--action); border-color: var(--primary); color: #fff; }
+  .step.is-done i { background: var(--primary-soft); border-color: var(--primary-soft); color: var(--primary); }
+  .steps .sep { width: 24px; height: 1px; background: var(--border-strong); }
+
+  /* ---------- Layout: izquierda flexible, orden a la derecha (más ancha que en el ERP) ---------- */
+  .workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(440px, 36vw, 640px); gap: var(--space-block); }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 18px; border-bottom: 1px solid var(--border); min-height: 64px; }
+  .panel-head h2 { font-size: 17px; font-weight: 600; }
+  .panel-head .meta { color: var(--muted); font-size: 14px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--primary); margin-bottom: 2px; }
+  .pill { font-size: 14px; color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+  /* cambio de vista: corto y discreto, solo opacidad + 6px */
+  .view { animation: enter 180ms var(--ease-out); }
+  @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+  @media (prefers-reduced-motion: reduce) { .view { animation: fade 150ms ease; } @keyframes fade { from { opacity: 0; } } }
+
+  /* ---------- Botones ---------- */
+  .btn { height: 36px; padding: 0 14px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-weight: 500; border: 1px solid var(--border-strong); background: var(--surface); white-space: nowrap; transition: transform 160ms var(--ease-out); }
+  .btn svg { width: 16px; height: 16px; }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.45; transform: none; }
+  .btn.ghost { border-color: transparent; color: var(--muted); padding: 0 10px; }
+  .btn.sm { height: 30px; font-size: 15px; padding: 0 10px; }
+  .btn.primary { background: var(--action); border-color: var(--primary); color: #fff; }
+  .btn.lg { height: 42px; padding: 0 18px; font-weight: 600; }
+  .primary-cta { width: 100%; height: 46px; border-radius: 10px; background: var(--action); color: #fff; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+    transition: transform 160ms var(--ease-out), opacity 160ms ease; }
+  .primary-cta:active { transform: scale(0.98); }
+  .primary-cta:disabled { opacity: 0.45; transform: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:not(.primary):not(:disabled):hover { background: var(--bg); }
+  }
+
+  /* ---------- Catálogo (tarjetas, como en el ERP) ---------- */
+  .toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 18px; border-bottom: 1px solid var(--border); }
+  .search-box { position: relative; flex: 1 1 260px; max-width: 420px; }
+  .search-box > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); }
+  .search-box input { width: 100%; height: 38px; padding: 0 56px 0 36px; border: 1px solid var(--border-strong); border-radius: 10px; outline: none; }
+  .search-box input:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+  .search-box kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+  .cats { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
+  .cats-label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); margin-right: 2px; white-space: nowrap; }
+  .cats-label svg { width: 14px; height: 14px; }
+  .chip { height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; font-weight: 500; color: var(--muted); white-space: nowrap; transition: transform 120ms var(--ease-out); }
+  .chip:active { transform: scale(0.96); }
+  .chip.on { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+
+  .catalog { padding: 14px 18px 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 10px; align-content: start; }
+  .pcard { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) 30px; gap: 10px; align-items: center;
+    padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); text-align: left; min-height: 96px;
+    transition: transform 120ms var(--ease-out); }
+  .pcard:active { transform: scale(0.98); }
+  .pcard.in { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; }
+  .pic { width: 40px; height: 40px; border-radius: 9px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; }
+  .pic svg { width: 18px; height: 18px; }
+  .pname { font-size: 15px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .pcat { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .pfoot { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 6px; }
+  .price { font-size: 17px; font-weight: 700; white-space: nowrap; }
+  .stock { font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: var(--ok-soft); color: var(--ok); text-transform: uppercase; white-space: nowrap; }
+  .stock.low { background: var(--warn-soft); color: var(--warn); }
+  .add { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border-strong); display: grid; place-items: center; color: var(--primary); transition: background-color 120ms ease, color 120ms ease; }
+  .add svg { width: 14px; height: 14px; }
+  .qty-badge { position: absolute; top: -8px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+    background: var(--action); color: #fff; font-size: 13px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--surface); }
+  @media (hover: hover) and (pointer: fine) {
+    .pcard:hover { background: var(--surface-2); }
+    .pcard:hover .add { background: var(--action); color: #fff; border-color: var(--primary); }
+  }
+  .empty { height: 100%; display: grid; place-content: center; text-align: center; gap: 6px; color: var(--muted); padding: 40px; grid-column: 1 / -1; }
+  .empty strong { color: var(--text); font-weight: 600; }
+
+  /* ---------- Orden de venta (derecha) ---------- */
+  .ohead { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .tile { width: 36px; height: 36px; border-radius: 9px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; flex: none; }
+  .tile svg { width: 18px; height: 18px; }
+  .ohead p { font-size: 14px; color: var(--muted); margin-top: 1px; }
+  .oline { display: grid; grid-template-columns: minmax(0, 1fr) auto 84px 40px; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--border); }
+  .oline.ro { grid-template-columns: minmax(0, 1fr) auto; }
+  .oline .name { font-weight: 600; font-size: 15px; line-height: 1.3; }
+  .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .oline .amt { font-weight: 600; text-align: right; }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--border-strong); border-radius: 8px; height: 40px; }
+  .stepper button { width: 40px; height: 100%; display: grid; place-items: center; color: var(--muted); border-radius: 7px; transition: transform 120ms var(--ease-out); }
+  .stepper button:active, .icon-btn:active { transform: scale(0.92); }
+  .stepper span { min-width: 30px; text-align: center; font-weight: 600; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; color: var(--faint); transition: transform 120ms var(--ease-out); }
+  .icon-btn svg { width: 15px; height: 15px; }
+  @media (hover: hover) and (pointer: fine) {
+    .stepper button:hover { background: var(--bg); color: var(--text); }
+    .icon-btn:hover { background: var(--danger-soft); color: var(--danger); }
+  }
+  .ofoot { border-top: 1px solid var(--border); padding: 16px 18px; background: var(--surface-2); display: grid; gap: 12px; }
+  .sum { display: grid; gap: 6px; }
+  .sum .row { display: flex; justify-content: space-between; color: var(--muted); font-size: 15px; }
+  .sum .row.disc { color: var(--ok); }
+  .sum .row.total { color: var(--text); font-size: 21px; font-weight: 700; padding-top: 8px; margin-top: 2px; border-top: 1px solid var(--border); }
+  .sum .row.change { color: var(--text); font-weight: 600; font-size: 16px; }
+  /* En cobro: total y vuelto con protagonismo en el resumen de la derecha */
+  #sTot { font-size: 24px; }
+  .sum .row.total { align-items: baseline; }
+  #sChgRow { align-items: center; margin-top: 4px; padding: 10px 12px; border-radius: 10px; background: var(--ok-soft); color: var(--ok); font-size: 18px; font-weight: 700; }
+
+  /* ---------- Cobro (izquierda en paso 2) ----------
+     Lienzo gris claro + secciones blancas elevadas: cada bloque se lee como una unidad.
+     Orden de lectura: forma de pago (recibido / vuelto) → comprobante → formato; asignación y descuento en el pie. */
+  #payPanel { background: var(--canvas); }
+  #payPanel .panel-head { background: var(--surface); }
+  .checkout { padding: 20px; display: grid; gap: 16px; align-content: start; }
+  .checkout .col { display: contents; }
+  .sec { background: var(--surface); border-radius: 14px; padding: 20px; display: grid; gap: 16px; box-shadow: var(--elev); }
+  .sec-head { display: flex; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .sec-head h3 { font-size: 17px; font-weight: 650; letter-spacing: -0.005em; }
+  .sec-head p { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  /* Forma de pago lidera: anillo de marca y ícono sólido */
+  .sec-pay { box-shadow: 0 0 0 1px var(--accent-line), 0 6px 18px -10px var(--accent-line); }
+  .sec-pay .sec-head .tile { background: var(--action); color: #fff; }
+  /* Dos columnas cuando el panel de cobro es ancho */
+  @container (min-width: 900px) {
+    .checkout { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+    .checkout .col { display: grid; gap: 16px; align-content: start; }
+  }
+  .row-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; align-items: start; }
+  .stack { display: grid; gap: 12px; }
+
+  .field label, .field .lbl { display: block; font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .field .opt { color: var(--faint); font-weight: 400; }
+  .field .req { color: var(--danger); }
+  .input, .select { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); outline: none; text-align: left; }
+  .select { appearance: none; padding-right: 34px;
+    background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2364748b' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; }
+  .input:focus, .select:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+  .input[readonly] { background: var(--surface-2); color: var(--muted); }
+  .with-btn { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .with-btn .btn { height: 40px; }
+  .suffix { position: relative; }
+  .suffix span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 15px; pointer-events: none; }
+  .suffix .input { padding-right: 32px; }
+  .hint { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .hint.warn { color: var(--warn); }
+  .hint.ok { color: var(--ok); }
+  .note { font-size: 15px; color: var(--muted); line-height: 1.45; }
+
+  /* Select con búsqueda (Descuento, Identificación) */
+  .combo { position: relative; }
+  .combo-btn { cursor: pointer; }
+  .combo-pop { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; box-shadow: 0 12px 32px -8px rgba(15,23,42,.18), 0 2px 6px rgba(15,23,42,.06); padding: 8px;
+    transform-origin: top center; opacity: 0; transform: translateY(-4px) scale(0.98); visibility: hidden; pointer-events: none;
+    transition: opacity 120ms ease, transform 120ms var(--ease-out), visibility 0s linear 120ms; }
+  .combo.open .combo-pop { opacity: 1; transform: none; visibility: visible; pointer-events: auto;
+    transition: opacity 150ms ease, transform 150ms var(--ease-out), visibility 0s; }
+  .combo-pop .input { height: 36px; margin-bottom: 6px; }
+  /* Descuento: la lista se abre hacia arriba (está dentro del popover del pie) */
+  #discCombo .combo-pop { top: auto; bottom: calc(100% + 6px); transform-origin: bottom center; transform: translateY(4px) scale(0.98); display: flex; flex-direction: column-reverse; }
+  #discCombo.open .combo-pop { transform: none; }
+  #discCombo .combo-pop .input { margin: 6px 0 0; }
+  .combo-list { max-height: 220px; overflow-y: auto; display: grid; gap: 2px; }
+  .combo-opt { text-align: left; height: 34px; padding: 0 10px; border-radius: 7px; font-size: 15px; }
+  .combo-opt.active { background: var(--bg); }
+  .combo-opt.sel { font-weight: 600; color: var(--primary); }
+  .combo-count { font-size: 14px; color: var(--faint); padding: 6px 4px 0; }
+  @media (prefers-reduced-motion: reduce) { .combo-pop { transform: none !important; } }
+
+  /* Opciones tipo botón: Boleta/Factura, Débito/Crédito, Ticket/A4/A5 */
+  .choices { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 8px; }
+  .choices.fit { grid-template-columns: repeat(2, 160px); }
+  .choice { height: 42px; border: 1px solid var(--border-strong); border-radius: 9px; display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 15px; font-weight: 500; color: var(--muted); background: var(--surface); transition: transform 120ms var(--ease-out); }
+  .choice svg { width: 15px; height: 15px; }
+  .choice:active { transform: scale(0.97); }
+  .choice.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; }
+
+  /* Métodos de pago */
+  .methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .method { position: relative; height: 74px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface);
+    display: grid; place-items: center; align-content: center; gap: 6px; padding: 0 8px;
+    font-size: 15px; font-weight: 500; color: var(--text); transition: transform 120ms var(--ease-out); }
+  .method svg { width: 22px; height: 22px; color: var(--muted); }
+  .method:active { transform: scale(0.97); }
+  .method.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 650;
+    box-shadow: 0 0 0 1px var(--primary) inset, 0 4px 12px -6px var(--accent-line); }
+  .method.on svg { color: var(--primary); }
+  .method.on::after { content: ""; position: absolute; top: 7px; right: 7px; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--action) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center / 11px no-repeat; }
+  .choice.on { font-weight: 600; }
+  @media (hover: hover) and (pointer: fine) {
+    .method:not(.on):hover, .choice:not(.on):hover, .chip:not(.on):hover { background: var(--bg); color: var(--text); }
+  }
+
+  /* Pago mixto */
+  .mix-row { border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: grid; gap: 12px; }
+  .mix-actions { display: flex; gap: 8px; }
+  .mix-bar { border-radius: 8px; padding: 10px 12px; font-size: 15px; font-weight: 600; background: var(--warn-soft); color: var(--warn); }
+  .mix-bar.ok { background: var(--ok-soft); color: var(--ok); }
+
+  .mix-row { background: var(--canvas); }
+  .mix-row .input, .mix-row .select { background-color: var(--surface); }
+
+  /* Pie de cobro: la confirmación es la acción final y la más visible */
+  .pay-foot { position: relative; z-index: 5; padding: 14px 20px; background: var(--surface); display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 -1px 0 var(--border), 0 -8px 20px -14px rgba(15, 23, 42, 0.3); }
+  .missing { flex: 1; font-size: 15px; font-weight: 600; color: var(--warn); line-height: 1.4; }
+  .missing:not(:empty) { display: flex; gap: 8px; align-items: flex-start; }
+  .missing:not(:empty)::before { content: ""; flex: none; width: 18px; height: 18px; margin-top: 1px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b45309' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.01'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .pay-foot .btn.lg { height: 54px; border-radius: 11px; font-size: 17px; }
+  #cancelPay { padding: 0 20px; }
+  #confirm { min-width: 280px; justify-content: space-between; gap: 18px; padding: 0 20px;
+    box-shadow: 0 8px 18px -10px var(--accent-line); }
+  #confirm #confirmAmt { font-size: 19px; font-weight: 700; padding-left: 18px; border-left: 1px solid rgba(255, 255, 255, 0.35); line-height: 28px; }
+  #confirm:disabled { box-shadow: none; }
+
+  /* Éxito */
+  .done { height: 100%; display: grid; place-content: center; justify-items: center; text-align: center; gap: 8px; padding: 32px; }
+  .done .tick { width: 48px; height: 48px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); display: grid; place-items: center; margin-bottom: 6px; }
+  .done .tick svg { width: 24px; height: 24px; }
+  .done h3 { font-size: 19px; font-weight: 600; }
+  .done p { color: var(--muted); font-size: 15px; }
+  .done .actions { display: flex; gap: 8px; margin-top: 12px; }
+  .locked { opacity: 0.55; pointer-events: none; }
+
+  /* Foco visible (teclado): anillo sólido, contraste ≥ 3:1 */
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  /* Campos: el borde morado ya marca el foco; sin anillo extra */
+  .input:focus-visible, .select:focus-visible, .search-box input:focus-visible { outline: none; }
+
+  /* Pantallas táctiles de caja: objetivos de 44px */
+  @media (pointer: coarse) {
+    .icon-btn, .remove { width: 44px; height: 44px; }
+    .stepper { height: 44px; }
+    .stepper button { width: 44px; }
+  }
+
+  /* 1024–1180px (terminales POS): orden más angosta, línea en dos filas, métodos en 3 columnas */
+  @media (max-width: 1180px) {
+    .workspace { grid-template-columns: minmax(0, 1fr) clamp(376px, 36vw, 420px); }
+    .oline:not(.ro) { grid-template-columns: auto minmax(0, 1fr) 40px; row-gap: 8px; }
+    .oline:not(.ro) > :first-child { grid-column: 1 / 3; grid-row: 1; }
+    .oline:not(.ro) > .icon-btn { grid-column: 3; grid-row: 1; }
+    .oline:not(.ro) > .stepper { grid-column: 1; grid-row: 2; }
+    .oline:not(.ro) > .amt { grid-column: 2 / 4; grid-row: 2; }
+    .pay-foot { flex-wrap: wrap; }
+    .missing { flex: 1 1 100%; }
+    .pay-foot .btn.primary, .pay-foot #confirm { flex: 1; min-width: 0; }
+  }
+  /* Tablet (< 900px): una columna; el catálogo tiene alto propio y el pie de cobro queda fijo abajo */
+  @media (max-width: 900px) {
+    html, body { height: auto; }
+    body { overflow: auto; }
+    .app { height: auto; min-height: 100vh; }
+    .topbar { flex-wrap: wrap; }
+    .workspace { grid-template-columns: minmax(0, 1fr); }
+    #catalogPanel { height: 58vh; }
+    #payPanel { overflow: visible; }
+    #payPanel .scroll { overflow: visible; }
+    .pay-foot { position: sticky; bottom: 0; z-index: 5; border-radius: 0 0 var(--radius) var(--radius); }
+    .row-2 { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* Móvil (< 600px): navegación arriba, márgenes compactos, controles a todo el ancho */
+  @media (max-width: 600px) {
+    .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    .rail { flex-direction: row; justify-content: flex-start; gap: 4px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 30; overflow-x: auto; }
+    .rail .logo { margin: 0 6px 0 0; flex: none; }
+    body .rail .nav-back { margin: 0 4px 0 0; flex: none; }
+    .rail .ico { flex: none; }
+    .main { padding: 12px; gap: 12px; }
+    .top-right { width: 100%; justify-content: space-between; }
+    #payPanel .panel-head { flex-wrap: wrap; padding: 12px 14px; }
+    .checkout { padding: 12px; gap: 12px; }
+    .sec { padding: 16px; }
+    .methods { gap: 8px; }
+    .method { height: 68px; font-size: 13px; padding: 0 2px; letter-spacing: -0.01em; }
+    .choices.fit { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pay-foot { padding: 12px; gap: 10px; }
+    #cancelPay { flex: none; padding: 0 14px; font-size: 16px; }
+    #confirm { gap: 10px; padding: 0 12px; font-size: 16px; white-space: normal; text-align: left; line-height: 1.15; }
+    #confirm #confirmAmt { flex: none; font-size: 17px; padding-left: 10px; white-space: nowrap; }
+  }
+
+  /* =====================================================================
+     Cobro sin scroll
+     - Escritorio: dos columnas (pago | comprobante + formato), pie fijo.
+     - Asignación y descuento: botón en el pie con popover que abre hacia arriba.
+     - Pantallas estrechas o bajas: vistas cortas con pestañas; el total va en «Confirmar venta».
+     ===================================================================== */
+  .workspace.paying #orderPanel .panel-head { padding-right: 10px; }
+  #payPanel .panel-head { min-height: 56px; padding: 10px 18px; }
+  .pay-body { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .checkout { flex: 1; min-height: 0; padding: 14px; gap: 14px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; align-content: stretch; }
+  .checkout .col { display: grid; gap: 14px; align-content: start; min-width: 0; }
+  .checkout .sec { padding: 14px 16px; gap: 12px; }
+  .sec-head { padding-bottom: 0; border-bottom: 0; gap: 10px; }
+  .sec-head .tile { width: 30px; height: 30px; border-radius: 8px; }
+  .sec-head .tile svg { width: 15px; height: 15px; }
+  .sec-head > div { min-width: 0; flex: 1; }
+  .sec-head h3 { font-size: 16px; line-height: 1.25; }
+  .sec-head p { font-size: 13px; line-height: 1.35; margin-top: 1px; }
+  .checkout .field label, .checkout .field .lbl { margin-bottom: 5px; }
+
+  /* Métodos: rejilla 3×3 compacta (ícono sobre la etiqueta) */
+  .methods { gap: 8px; }
+  .method { height: 58px; gap: 4px; font-size: 14px; }
+  .method svg { width: 20px; height: 20px; }
+
+  #recHint.ok, #recHint.warn { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* Cupón y operación comparten fila cuando ambos están visibles */
+  .pay-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .pay-row:not(:has(> .field:not([hidden]))) { display: none; }
+  #couponNote { font-size: 14px; line-height: 1.4; }
+
+  /* Pago mixto: la rejilla de métodos se resume y las filas se leen como tabla */
+  .mix-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 42px; padding: 0 6px 0 12px;
+    border: 1px solid var(--primary); border-radius: 8px; background: var(--primary-soft); }
+  .mix-head-lbl { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; color: var(--primary); white-space: nowrap; }
+  .mix-cols span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mix-head-lbl svg { width: 18px; height: 18px; }
+  #mixBox { gap: 6px; }
+  #mixBox > .note { font-size: 13px; line-height: 1.35; color: var(--muted); }
+  .mix-cols, .mix-fields { display: grid; grid-template-columns: minmax(0, 1fr) 96px 108px; gap: 8px; }
+  .mix-cols { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 9px; }
+  /* Con 3 o más medios, solo la lista de medios se desplaza; el resto del cobro queda fijo */
+  .checkout { grid-template-rows: minmax(0, 1fr); }
+  .col-pay:has(#mixBox:not([hidden])) { align-self: stretch; min-height: 0; display: flex; flex-direction: column; }
+  .col-pay:has(#mixBox:not([hidden])) .sec-pay { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #mixBox:not([hidden]) { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #mixRows { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  #mixRows { gap: 8px; }
+  .mix-row { padding: 6px 8px; gap: 4px; border-radius: 8px; }
+  .mix-row .select { font-size: 14px; padding: 0 28px 0 10px; background-position: right 8px center; }
+  .mix-row .input { padding: 0 10px; }
+  .mix-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
+  .mix-meta .hint { margin: 0; font-size: 13px; }
+  .mix-foot { display: flex; align-items: center; gap: 8px; }
+  .mix-foot .mix-bar { flex: 1; padding: 6px 10px; font-size: 14px; line-height: 1.35; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  /* Comprobante: campos en dos columnas cuando hay ancho */
+  #facturaFields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; }
+  #facturaFields > .field:first-child { grid-column: 1 / -1; }
+  .checkout #boletaFields, .checkout .sec[data-pane="cliente"] { gap: 10px; }
+  .checkout .choice { height: 40px; }
+  #personFields { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+
+  /* Formato: tres opciones en una fila; en escritorio, junto al título */
+  .sec-format .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (min-width: 1181px) and (min-height: 701px) {
+    /* Flex con salto: si el título no cabe junto a las opciones, estas bajan a su propia fila y la llenan */
+    .sec-format { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .sec-format .sec-head { flex: 1000 0 auto; }
+    .sec-format .sec-head h3 { white-space: nowrap; }
+    .sec-format .sec-head p { display: none; }
+    .sec-format .choices { flex: 1 0 auto; grid-template-columns: repeat(3, auto); gap: 6px; }
+    .sec-format .choice { padding: 0 12px; }
+  }
+
+  /* ---------- Pie: asignación · faltantes · acciones ---------- */
+  .pay-foot { padding: 12px 16px; gap: 10px 14px; flex-wrap: wrap; }
+  .pay-foot > .assign { margin-right: auto; }
+  .assign { position: relative; flex: 1 1 200px; max-width: 340px; min-width: 200px; }
+  .assign-btn { width: 100%; height: 54px; display: grid; grid-template-columns: 34px minmax(0, 1fr) 16px; align-items: center; gap: 10px;
+    padding: 0 12px 0 10px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); text-align: left;
+    transition: transform 160ms var(--ease-out), border-color 120ms ease; }
+  .assign-btn:active { transform: scale(0.98); }
+  .assign-ico { width: 34px; height: 34px; border-radius: 8px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; }
+  .assign-ico svg { width: 17px; height: 17px; }
+  .assign-txt { display: grid; min-width: 0; line-height: 1.2; }
+  .assign-k { font-size: 11px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .assign-k, .assign-who, .assign-disc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .assign-who { font-size: 14px; font-weight: 600; }
+  .assign-disc { font-size: 13px; color: var(--muted); }
+  .assign-btn.has-disc .assign-disc { font-weight: 650; }
+  .assign-chev { width: 16px; height: 16px; color: var(--muted); transition: transform 160ms var(--ease-out); }
+  .assign-btn[aria-expanded="true"] { border-color: var(--primary); }
+  .assign-btn[aria-expanded="true"] .assign-chev { transform: rotate(180deg); }
+  @media (hover: hover) and (pointer: fine) { .assign-btn:hover { border-color: var(--primary); } }
+
+  /* Popover: nace del botón (origen abajo a la izquierda), sin desplazar el contenido */
+  .assign-pop { position: absolute; left: 0; bottom: calc(100% + 10px); z-index: 40; width: min(600px, calc(100vw - 32px));
+    padding: 16px; gap: 14px; box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.08), 0 18px 40px -12px rgba(15, 23, 42, 0.28);
+    transform-origin: bottom left; opacity: 0; transform: translateY(6px) scale(0.98); visibility: hidden; pointer-events: none;
+    transition: opacity 120ms ease, transform 120ms var(--ease-out), visibility 0s linear 120ms; }
+  .assign.open .assign-pop { opacity: 1; transform: none; visibility: visible; pointer-events: auto;
+    transition: opacity 160ms ease, transform 180ms var(--ease-out), visibility 0s; }
+  .assign-pop .sec-head .btn { margin-left: auto; align-self: flex-start; }
+  @media (prefers-reduced-motion: reduce) { .assign-pop { transform: none !important; } }
+
+  /* Faltantes: fila propia sobre las acciones, solo cuando hay algo pendiente */
+  .missing { flex: 1 1 100%; order: -1; min-width: 0; font-size: 14px; line-height: 1.35; }
+  .missing:empty { display: none; }
+  .missing:not(:empty)::before { margin-top: 0; }
+  .missing .miss-go { font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; padding: 0; border-radius: 3px; }
+  #confirm { min-width: 0; flex: 0 0 auto; }
+  #confirm #confirmAmt { font-size: 22px; }
+
+  /* ---------- Vistas cortas (pestañas) ---------- */
+  .pay-views { display: none; }
+  .pay-views [role="tab"] { position: relative; height: 44px; padding: 0 14px; font-size: 15px; font-weight: 600; color: var(--muted); border-radius: 8px 8px 0 0; white-space: nowrap; }
+  .pay-views [role="tab"][aria-selected="true"] { color: var(--primary); box-shadow: inset 0 -2px 0 var(--primary); }
+  .pay-views [role="tab"][data-miss]::after { content: ""; position: absolute; top: 9px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+  #tab-orden { display: none; }
+
+  @media (max-width: 1180px), (max-height: 700px) {
+    body[data-mode="pay"] .pay-views { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: -6px; }
+    .checkout { grid-template-columns: minmax(0, 1fr); }
+    .checkout .col, .checkout .col-pay:has(#mixBox:not([hidden])) { display: contents; }
+    .checkout .sec-pay:has(#mixBox:not([hidden])) { max-height: 100%; display: flex; flex-direction: column; }
+    body[data-view="pago"] .checkout [data-pane]:not([data-pane="pago"]),
+    body[data-view="cliente"] .checkout [data-pane]:not([data-pane="cliente"]),
+    body[data-view="formato"] .checkout [data-pane]:not([data-pane="formato"]) { display: none; }
+  }
+  /* Encabezado compacto con el selector de tema disponible durante el cobro. */
+  @media (max-height: 700px), (max-width: 600px) {
+    body[data-mode="pay"] .topbar { display: flex; align-items: center; }
+    body[data-mode="pay"] .topbar :is(.top-right, p) { display: none; }
+  }
+  /* Pantalla baja y ancha: efectivo recibido y n.º de operación comparten fila */
+  @media (max-height: 700px) and (min-width: 1181px) {
+    .sec-pay { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: end; }
+    .sec-pay > * { grid-column: 1 / -1; }
+    .sec-pay > #cashBox { grid-column: 1; }
+    .sec-pay > #cashBox:not([hidden]) ~ .pay-row { grid-column: 2; align-self: start; }
+  }
+  /* Hasta 1180px de ancho la orden pasa a su propia pestaña y el cobro usa todo el ancho */
+  @media (max-width: 1180px) {
+    body[data-mode="pay"] { height: 100dvh; overflow: hidden; }
+    body[data-mode="pay"] .app { height: 100dvh; min-height: 0; }
+    body[data-mode="pay"] .workspace { grid-template-rows: minmax(0, 1fr); min-height: 0; }
+    body[data-mode="pay"] #payPanel { overflow: hidden; }
+    body[data-mode="pay"] .pay-foot { position: relative; }
+    body[data-mode="pay"] #tab-orden { display: block; }
+    body[data-mode="pay"]:not([data-view="orden"]) #orderPanel { display: none; }
+    body[data-mode="pay"][data-view="orden"] #payPanel { display: none; }
+    body[data-mode="pay"] .workspace.paying { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* Forma de pago a todo el ancho: métodos en dos filas */
+  .sec-pay { container-type: inline-size; }
+  /* Siete métodos: en 3 columnas, «Pago mixto» ocupa la última fila; en 4 columnas quedan 4 + 3 */
+  .method[data-m="Pago mixto"] { grid-column: 1 / -1; }
+  @container (min-width: 700px) {
+    .methods { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .method[data-m="Pago mixto"] { grid-column: auto; }
+  }
+  @media (max-width: 900px) {
+    .pay-foot { flex-wrap: wrap; }
+    .assign { flex: 1 1 100%; }
+    .assign-btn { height: 50px; }
+    .pay-foot #cancelPay { flex: none; }
+    .pay-foot #confirm { flex: 1; }
+  }
+  @media (max-width: 600px) {
+    body[data-mode="pay"] .main { gap: 10px; padding: 10px 12px 12px; }
+    .pay-views [role="tab"] { flex: 1 1 auto; padding: 0 8px; font-size: 14px; height: 42px; }
+    /* En móvil las pestañas y «Cancelar» cumplen la función del encabezado del panel */
+    body[data-mode="pay"] #payPanel .panel-head { display: none; }
+    .checkout { padding: 10px; gap: 10px; }
+    .checkout .sec { padding: 12px; gap: 10px; box-shadow: none; }
+    .sec-head p { display: none; }
+    .method { height: 50px; font-size: 13px; gap: 3px; }
+    .method svg { width: 18px; height: 18px; }
+    #facturaFields, #personFields { grid-template-columns: minmax(0, 1fr); }
+    .mix-cols, .mix-fields { grid-template-columns: minmax(0, 1fr) 66px 74px; gap: 6px; }
+    .mix-row .select { font-size: 13px; padding: 0 24px 0 8px; background-position: right 6px center; }
+    .mix-row .input { padding: 0 8px; }
+    .mix-cols { font-size: 12px; padding: 0 9px; }
+    .mix-head { height: 40px; }
+    .mix-head-lbl svg { display: none; }
+    .mix-head .btn { font-size: 14px; padding: 0 8px; }
+    .sec-pay:has(#mixBox:not([hidden])) > .sec-head { display: none; }
+    .mix-meta { flex-wrap: wrap; row-gap: 4px; }
+    .mix-meta .hint { flex: 1 1 100%; }
+    .mix-meta .mix-actions { margin-left: auto; }
+    .mix-foot { flex-wrap: wrap; }
+    .mix-foot .mix-bar { flex: 1 1 100%; }
+    .pay-foot { padding: 10px; gap: 8px; }
+    .pay-foot #cancelPay { padding: 0 12px; }
+    #confirm { padding: 0 12px; gap: 8px; font-size: 15px; }
+    #confirm #confirmAmt { font-size: 18px; padding-left: 10px; }
+    .assign-pop { width: calc(100vw - 24px); left: -10px; bottom: calc(100% + 8px); max-height: calc(100dvh - 180px); }
+  }
+</style>
+<script src="modo.js"></script>
+<link rel="stylesheet" href="infinity.css">
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="Navegación">
+    <div class="logo"><img src="assets/infinity.png" alt="Infinity · Inicio" width="44" height="44"></div>
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+    <span class="ico on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 8H6"/></svg></span>
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/></svg></span>
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/></svg></span>
+  </nav>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1>Ventas</h1>
+        <p id="subtitle">Selecciona productos, revisa la orden y completa el cobro.</p>
+      </div>
+      <div class="top-right">
+        <div class="steps" aria-label="Pasos">
+          <span class="step" id="st1"><i>1</i>Orden</span>
+          <span class="sep"></span>
+          <span class="step" id="st2"><i>2</i>Cobro</span>
+        </div>
+        <span class="status">Caja abierta</span>
+      </div>
+    </header>
+
+    <!-- Vistas cortas del cobro (solo en pantallas estrechas o de poca altura) -->
+    <div class="pay-views" id="payViews" role="tablist" aria-label="Secciones del cobro">
+      <button type="button" role="tab" id="tab-pago" data-view="pago" aria-controls="checkoutForm" aria-selected="true">Pago</button>
+      <button type="button" role="tab" id="tab-cliente" data-view="cliente" aria-controls="checkoutForm" aria-selected="false" tabindex="-1">Comprobante</button>
+      <button type="button" role="tab" id="tab-formato" data-view="formato" aria-controls="checkoutForm" aria-selected="false" tabindex="-1">Formato</button>
+      <button type="button" role="tab" id="tab-orden" data-view="orden" aria-controls="orderPanel" aria-selected="false" tabindex="-1">Orden</button>
+    </div>
+
+    <div class="workspace" id="workspace">
+      <!-- ===== IZQUIERDA ===== -->
+      <!-- Paso 1: catálogo -->
+      <section class="panel view" id="catalogPanel" aria-label="Productos disponibles">
+        <div class="panel-head">
+          <div><div class="eyebrow">Catálogo</div><h2>Productos disponibles</h2></div>
+          <span class="pill" id="count"></span>
+        </div>
+        <div class="toolbar">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="q" type="search" aria-label="Buscar producto o código" placeholder="Buscar producto o código" autocomplete="off"><kbd>Ctrl K</kbd>
+          </div>
+          <div class="cats">
+            <span class="cats-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Categorías</span>
+            <span id="chips" style="display:contents"></span>
+          </div>
+        </div>
+        <div class="scroll"><div class="catalog" id="list"></div></div>
+      </section>
+
+      <!-- Paso 2: cobro -->
+      <section class="panel view" id="payPanel" aria-label="Cobro" hidden>
+        <div class="panel-head">
+          <div><div class="eyebrow">Confirmación de cobro</div><h2>Finalizar venta</h2></div>
+          <button class="btn ghost sm" id="back1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>Volver a la orden <kbd>Esc</kbd></button>
+        </div>
+        <div class="pay-body"><div class="checkout" id="checkoutForm">
+
+          <div class="col col-pay">
+          <!-- Forma de pago -->
+          <div class="sec sec-pay" data-pane="pago">
+            <div class="sec-head">
+              <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M16 13h2M3 10h18"/></svg></span>
+              <div><h3>Forma de pago</h3><p>La referencia de operación ayuda a conciliar el ingreso.</p></div>
+            </div>
+            <div class="methods" id="methods" role="group" aria-label="Forma de pago"></div>
+
+            <div class="mix-head" id="mixHead" hidden>
+              <span class="mix-head-lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M16 13h2M3 10h18"/></svg>Pago mixto</span>
+              <button type="button" class="btn sm" id="mixChange">Cambiar forma de pago</button>
+            </div>
+
+            <div class="choices fit" data-seg="card" id="cardBox" hidden>
+              <button type="button" class="choice on" data-v="Débito">Débito</button>
+              <button type="button" class="choice" data-v="Crédito">Crédito</button>
+            </div>
+
+            <p class="note" id="couponNote" hidden></p>
+
+            <div class="field" id="cashBox">
+              <label for="received">Efectivo recibido (S/)</label>
+              <input class="input num" id="received" inputmode="decimal" aria-describedby="recHint" placeholder="Ej. 100.00">
+              <div class="hint" id="recHint">Ingresa cuánto entregó el cliente.</div>
+            </div>
+
+            <div class="stack" id="mixBox" hidden>
+              <p class="note">Distribuye el total entre los medios utilizados. Se registrará una sola venta.</p>
+              <div class="mix-cols" aria-hidden="true"><span>Medio de pago</span><span>Importe (S/)</span><span>Recibido / N.º op.</span></div>
+              <div class="stack" id="mixRows"></div>
+              <div class="mix-foot"><button type="button" class="btn sm" id="mixAdd">Agregar medio de pago</button><div class="mix-bar num" id="mixBar"></div></div>
+            </div>
+
+            <div class="pay-row">
+              <div class="field" id="couponBox" hidden>
+                <label for="coupon"><span id="couponLbl"></span> <span class="req">*</span></label>
+                <input class="input" id="coupon">
+              </div>
+              <div class="field" id="opBox">
+                <label for="op" id="opLbl"></label>
+                <input class="input num" id="op" placeholder="00123456">
+              </div>
+            </div>
+          </div>
+
+          </div>
+          <div class="col col-doc">
+          <!-- Comprobante y cliente -->
+          <div class="sec" data-pane="cliente">
+            <div class="sec-head">
+              <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span>
+              <div><h3>Comprobante y cliente</h3><p>La factura requiere RUC, razón social y dirección fiscal.</p></div>
+            </div>
+            <div class="choices" data-seg="doc">
+              <button type="button" class="choice on" data-v="boleta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Boleta</button>
+              <button type="button" class="choice" data-v="factura"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Factura</button>
+            </div>
+
+            <div class="stack" id="boletaFields">
+              <div class="field"><span class="lbl">Identificación para la boleta electrónica</span>
+                <div class="combo" id="idCombo"></div>
+                <div class="hint" id="idHint">Todas las opciones emiten una boleta electrónica. Desde S/ 300 se requiere DNI o carné de extranjería y nombre.</div>
+              </div>
+              <div class="row-2" id="personFields" hidden>
+                <div class="field"><label for="docNum" id="docNumLbl">DNI <span class="req">*</span></label>
+                  <div class="with-btn" id="docNumWrap"><input class="input num" id="docNum" inputmode="numeric" placeholder="8 dígitos"><button class="btn" type="button" id="docBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Consultar</button></div></div>
+                <div class="field"><label for="personName">Nombre completo <span class="req">*</span></label><input class="input" id="personName"></div>
+              </div>
+            </div>
+
+            <div class="stack" id="facturaFields" hidden>
+              <div class="field"><label for="ruc">RUC <span class="req">*</span></label>
+                <div class="with-btn"><input class="input num" id="ruc" inputmode="numeric" maxlength="11">
+                  <button class="btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Consultar</button></div></div>
+              <div class="field"><label for="razon">Razón social <span class="req">*</span></label><input class="input" id="razon"></div>
+              <div class="field"><label for="dir">Dirección fiscal <span class="req">*</span></label><input class="input" id="dir"></div>
+            </div>
+
+            <div class="field"><label for="mail">Correo para el comprobante <span class="opt">opcional</span></label>
+              <input class="input" id="mail" type="email" placeholder="cliente@empresa.com"></div>
+          </div>
+
+          <!-- Formato del comprobante -->
+          <div class="sec sec-format" data-pane="formato">
+            <div class="sec-head">
+              <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg></span>
+              <div><h3>Formato del comprobante</h3><p>Elige el tamaño que utilizará la emisión.</p></div>
+            </div>
+            <div class="choices" style="--n:3" data-seg="format">
+              <button type="button" class="choice on" data-v="Ticket"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Ticket</button>
+              <button type="button" class="choice" data-v="A4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>A4</button>
+              <button type="button" class="choice" data-v="A5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>A5</button>
+            </div>
+          </div>
+          </div>
+
+        </div></div>
+        <div class="pay-foot">
+          <div class="assign" id="assign">
+            <button type="button" class="assign-btn" id="assignBtn" aria-expanded="false" aria-controls="assignPop" aria-haspopup="dialog">
+              <span class="assign-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="m16 11 2 2 4-4"/></svg></span>
+              <span class="assign-txt"><span class="assign-k">Asignación y descuento</span><span class="assign-who" id="assignWho"></span><span class="assign-disc" id="assignDisc"></span></span>
+              <svg class="assign-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg>
+            </button>
+              <!-- Asignación y descuento: popover anclado al botón, abre hacia arriba -->
+              <div class="sec assign-pop" id="assignPop" role="dialog" aria-labelledby="assignTitle">
+              <div class="sec-head">
+                <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="m16 11 2 2 4-4"/></svg></span>
+                <div><h3 id="assignTitle">Asignación y descuento</h3><p>Registra quién atendió y cualquier condición especial.</p></div>
+                <button type="button" class="btn sm" id="assignDone">Listo</button>
+              </div>
+              <div class="row-2">
+                <div class="field"><label for="seller">Vendedor</label><input class="input" id="seller" value="RENZO PIERO CCENTE ALFONSO" readonly></div>
+                <div class="field"><span class="lbl">Descuento o convenio</span><div class="combo" id="discCombo"></div></div>
+              </div>
+              <div class="stack" id="customDisc" hidden>
+                <div class="field"><label for="discReason">Motivo del descuento</label><input class="input" id="discReason" placeholder="Describe el motivo"></div>
+                <div class="row-2">
+                  <div class="field"><label for="discType">Aplicar descuento por</label>
+                    <select class="select" id="discType"><option value="pct">Porcentaje (%)</option><option value="amt">Monto fijo (S/)</option></select></div>
+                  <div class="field" id="discPctField"><label for="discPct">Porcentaje</label>
+                    <div class="suffix"><input class="input num" id="discPct" inputmode="decimal"><span>%</span></div></div>
+                  <div class="field" id="discAmtField" hidden><label for="discAmt">Monto del descuento (S/)</label>
+                    <input class="input num" id="discAmt" inputmode="decimal" placeholder="Ej. 10.00">
+                    <div class="hint">Se resta una sola vez del total de la venta.</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="missing" id="missing" aria-live="polite"></div>
+          <button class="btn lg" id="cancelPay">Cancelar</button>
+          <button class="btn primary lg" id="confirm"><span>Confirmar venta</span><span class="num" id="confirmAmt"></span></button>
+        </div>
+      </section>
+
+      <!-- ===== DERECHA: orden de venta (paso 1 editable, paso 2 solo lectura) ===== -->
+      <aside class="panel" id="orderPanel" aria-label="Orden de venta">
+        <div class="panel-head">
+          <div class="ohead">
+            <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>
+            <div><h2>Orden de venta</h2><p id="orderSub">Resumen antes de cobrar</p></div>
+          </div>
+          <span class="meta" id="orderMeta"></span>
+          <button class="btn ghost sm" id="editOrder" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Editar</button>
+        </div>
+        <div class="scroll" id="orderBody"></div>
+        <div class="ofoot">
+          <div class="sum">
+            <div class="row"><span>Subtotal</span><span class="num" id="sSub"></span></div>
+            <div class="row"><span>IGV (18%)</span><span class="num" id="sIgv"></span></div>
+            <div class="row disc" id="sDiscRow" hidden><span id="sDiscLbl">Descuento</span><span class="num" id="sDisc"></span></div>
+            <div class="row disc" id="sCanjeRow" hidden><span id="sCanjeLbl">Canje</span><span class="num" id="sCanje"></span></div>
+            <div class="row total"><span id="sTotLbl">Total</span><span class="num" id="sTot"></span></div>
+            <div class="row" id="sRecRow" hidden><span>Recibido</span><span class="num" id="sRec"></span></div>
+            <div class="row change" id="sChgRow" hidden><span>Vuelto</span><span class="num" id="sChg"></span></div>
+          </div>
+          <button class="primary-cta" id="goPay"><span>Cobrar</span><span class="num" id="goPayAmt"></span></button>
+        </div>
+      </aside>
+
+      <!-- Paso 3: venta registrada -->
+      <aside class="panel view" id="donePanel" aria-label="Venta registrada" hidden>
+        <div class="done">
+          <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 5 5 9-10"/></svg></div>
+          <h3>Venta registrada</h3>
+          <p id="doneInfo"></p>
+          <p id="doneChange"></p>
+          <div class="actions">
+            <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Imprimir</button>
+            <button class="btn primary" id="newSale">Nueva venta</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ---------- Datos ---------- */
+const PRODUCTS = [
+  ["AGUA SAN MATEO 500ML","Cafetería",4,82],
+  ["AGUA SAN MATEO CON GAS 500ML","Cafetería",4,17],
+  ["Agua San Mateo 300ml Cumpleaños","Cafetería",0,32],
+  ["CUATES PICANTE 43G","Cafetería",2.5,13],
+  ["Casino de Menta 43g","Cafetería",2,5],
+  ["Cheese Tris 28g","Cafetería",3,24],
+  ["Cheetos Mega Queso 21g","Cafetería",3,9],
+  ["Churro de Manjar","Cafetería",3,20],
+  ["Coca Cola 300ml Cumpleaños","Cafetería",0,80],
+  ["Coca Cola 500ml","Cafetería",5.5,52],
+  ["Doritos 21g","Cafetería",2.5,11],
+  ["FANTA KOLA INGLESA 500ML","Cafetería",4.5,12],
+  ["FANTA NARANJA 500ML","Cafetería",4.5,35],
+  ["GUARANA 500ML","Cafetería",4.5,32],
+  ["Galleta Choco Chips 34g","Cafetería",2.5,14],
+  ["Galleta Oreo 36g","Cafetería",2,32],
+  ["Galleta Ritz 20g","Cafetería",2,30],
+  ["Inca Kola 300ml Cumpleaños","Cafetería",0,71],
+  ["Inca Kola 500ml","Cafetería",5.5,47],
+  ["Inka Chips Sal de Mar 33g","Cafetería",4,9],
+  ["Margarita 41g","Cafetería",2,18],
+  ["PAPI CHIPS ONDA PICANTE 28G","Cafetería",2.5,21],
+  ["PIQUEO SNAX ORIGINAL","Cafetería",3,16],
+  ["Papi Chips 30g","Cafetería",2.5,26],
+  ["Pop Corn Chico","Cafetería",5,40],
+  ["3 Horas PC General","Taquilla",15,null],
+  ["3 Horas Full Access + Pop Corn Grande","Taquilla",35,null],
+  ["4 Horas Full Access + Pop Corn Grande","Taquilla",40,null],
+  ["Bootcamp + Gaseosa 300ml + Pop Corn Grande","Taquilla",55,null],
+  ["Black Friday Golden Ticket","Taquilla",175,null],
+  ["Polo Speas Negro","Merch",39.9,8],
+  ["Taza Speas","Merch",25,6],
+  ["MAQUINA ARCADE","Arcade",2,null],
+  ["MAQUINA BASQUET","Arcade",2,null],
+  ["MAQUINA GARRA","Arcade",2,null],
+  ["MAQUINA PELUCHE GRANDE","Arcade",2,null],
+  ["MAQUINA PELUCHERA","Arcade",2,null],
+  ["MAQUINA RULETA","Arcade",2,null],
+].map(([name, cat, price, stock], i) => ({ id: i, code: "P" + String(i + 1).padStart(3, "0"), name, cat, price, stock }));
+
+const CAT_ICON = {
+  "Arcade": '<rect x="2" y="9" width="20" height="10" rx="3"/><path d="M12 9V5"/><circle cx="12" cy="4" r="1.5"/><path d="M6 14h4M8 12v4"/><circle cx="16" cy="13" r="1"/><circle cx="18" cy="15.5" r="1"/>',
+  "Cafetería": '<path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M6 2v3M10 2v3M14 2v3"/>',
+  "Taquilla": '<path d="M3 7a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-3a2 2 0 0 0 0-4z"/><path d="M13 5v2M13 11v2M13 17v2"/>',
+  "Merch": '<path d="M20.4 6.6 16 4a4 4 0 0 1-8 0L3.6 6.6a1 1 0 0 0-.5 1.2l1.2 3.6a1 1 0 0 0 1.2.6L7 11.5V20a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-8.5l1.5.5a1 1 0 0 0 1.2-.6l1.2-3.6a1 1 0 0 0-.5-1.2z"/>',
+};
+const ICONS = {
+  Efectivo: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+  Yape: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
+  Plin: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
+  Tarjeta: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+  Transferencia: '<path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/>',
+  PCHUJOY: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+  "Pago mixto": '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M16 13h2M3 10h18"/>',
+};
+const METHODS = Object.keys(ICONS);
+/* Infinity ya no recibe Joinnus ni Cuponatic como forma de pago. */
+const COUPONS = { PCHUJOY: ["Código PCHUJOY", "Código del canje"] };
+const MIX_METHODS = ["Efectivo", "Yape", "Plin", "Tarjeta de débito", "Tarjeta de crédito", "Transferencia"];
+const DISCOUNTS = [
+  { v: "none", l: "Ninguno", rate: 0 }, { v: "promo", l: "Promoción 10%", rate: 0.10 }, { v: "socios", l: "Socios 20%", rate: 0.20 },
+  { v: "empleados", l: "Empleados 50%", rate: 0.50 }, { v: "cortesia", l: "Cortesía 100%", rate: 1 }, { v: "custom", l: "Personalizado" },
+];
+const ID_TYPES = [{ v: "simple", l: "Boleta simple" }, { v: "dni", l: "Con DNI" }, { v: "ce", l: "Con carné de extranjería (manual)" }];
+const CATS = ["Todo", ...[...new Set(PRODUCTS.map(p => p.cat))].sort((a, b) => a.localeCompare(b, "es"))];
+
+/* ---------- Estado ---------- */
+const order = new Map([[3, 1], [9, 2], [15, 1]]); // demo
+const state = { cat: "Todo", mode: "order", doc: "boleta", format: "Ticket", method: "Efectivo", card: "Débito", disc: "none", idType: "simple" };
+const newMix = m => ({ m, amt: "", rec: "", op: "" });
+let mix = [newMix("Efectivo"), newMix("Tarjeta de débito")];
+
+const $ = id => document.getElementById(id);
+const money = n => "S/ " + (Math.round(n * 100) / 100).toFixed(2);
+const parse = v => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? null : n; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const r2 = n => Math.round(n * 100) / 100;
+
+function totals() {
+  const gross = [...order].reduce((a, [id, q]) => a + PRODUCTS[id].price * q, 0);
+  let discount = 0, label = "";
+  const d = DISCOUNTS.find(x => x.v === state.disc);
+  if (state.disc === "custom") {
+    if ($("discType").value === "pct") { const p = Math.min(parse($("discPct").value) || 0, 100); discount = gross * p / 100; label = `Descuento (${p}%)`; }
+    else { discount = Math.min(parse($("discAmt").value) || 0, gross); label = "Descuento (monto fijo)"; }
+  } else if (d.rate) { discount = gross * d.rate; label = d.l; }
+  const afterDisc = r2(gross - discount);
+  const coupon = !!COUPONS[state.method];
+  const total = coupon ? 0 : afterDisc;
+  const sub = total / 1.18;
+  return { gross, discount: r2(discount), label, afterDisc, coupon, total, sub, igv: total - sub };
+}
+
+/* ---------- Select con búsqueda ---------- */
+function makeCombo(root, name, options, get, set) {
+  root.innerHTML = `<button type="button" class="select combo-btn" aria-haspopup="listbox" aria-expanded="false"></button>
+    <div class="combo-pop"><input class="input combo-q" aria-label="Buscar opción" placeholder="Escribe para buscar…" autocomplete="off"><div class="combo-list" role="listbox"></div><div class="combo-count"></div></div>`;
+  const btn = root.querySelector(".combo-btn"), q = root.querySelector(".combo-q"), list = root.querySelector(".combo-list"), count = root.querySelector(".combo-count");
+  let shown = [], active = 0;
+  const label = () => { const v = options.find(o => o.v === get()).l; btn.textContent = v; btn.setAttribute("aria-label", name + ": " + v); };
+  const draw = () => {
+    const t = q.value.trim().toLowerCase();
+    shown = options.filter(o => !t || o.l.toLowerCase().includes(t));
+    active = Math.max(0, Math.min(active, shown.length - 1));
+    list.innerHTML = shown.map((o, i) => `<button type="button" role="option" class="combo-opt${o.v === get() ? " sel" : ""}${i === active ? " active" : ""}" data-v="${o.v}">${esc(o.l)}</button>`).join("");
+    count.textContent = shown.length + (shown.length === 1 ? " opción" : " opciones");
+  };
+  const open = () => { closeCombos(root); root.classList.add("open"); btn.setAttribute("aria-expanded", "true"); q.value = ""; active = Math.max(0, options.findIndex(o => o.v === get())); draw(); q.focus(); };
+  const close = () => { root.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); };
+  const pick = v => { set(v); label(); close(); btn.focus(); };
+  root.closeCombo = close;
+  btn.addEventListener("click", () => root.classList.contains("open") ? close() : open());
+  q.addEventListener("input", () => { active = 0; draw(); });
+  q.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown") { e.preventDefault(); active = Math.min(active + 1, shown.length - 1); draw(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); active = Math.max(active - 1, 0); draw(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (shown[active]) pick(shown[active].v); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); btn.focus(); }
+  });
+  list.addEventListener("click", e => { const o = e.target.closest(".combo-opt"); if (o) pick(o.dataset.v); });
+  label();
+  return { refresh: label };
+}
+function closeCombos(except) { document.querySelectorAll(".combo.open").forEach(c => c !== except && c.closeCombo()); }
+document.addEventListener("pointerdown", e => { if (!e.target.closest(".combo")) closeCombos(); });
+
+/* ---------- Paso 1 ---------- */
+function renderChips() {
+  $("chips").innerHTML = CATS.map(c => `<button class="chip${c === state.cat ? " on" : ""}" data-cat="${c}">${c}</button>`).join("");
+}
+function renderList() {
+  const term = $("q").value.trim().toLowerCase();
+  const items = PRODUCTS.filter(p => (state.cat === "Todo" || p.cat === state.cat) &&
+    (!term || p.name.toLowerCase().includes(term) || p.code.toLowerCase().includes(term)));
+  $("count").textContent = items.length + " productos";
+  $("list").innerHTML = items.map(p => {
+    const n = order.get(p.id);
+    const stock = p.stock == null ? "" : `<span class="stock${p.stock <= 5 ? " low" : ""}">${p.stock} und</span>`;
+    return `<button class="pcard${n ? " in" : ""}" data-id="${p.id}" title="${esc(p.name)}">
+      <span class="pic" data-cat="${p.cat}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${CAT_ICON[p.cat]}</svg></span>
+      <div style="min-width:0"><div class="pname">${esc(p.name)}</div><div class="pcat">${p.cat}</div>
+        <div class="pfoot"><span class="price num">${money(p.price)}</span>${stock}</div></div>
+      <span class="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg></span>
+      ${n ? `<span class="qty-badge num">${n}</span>` : ""}</button>`;
+  }).join("") || `<div class="empty">Sin resultados</div>`;
+}
+function renderOrder() {
+  const lines = [...order];
+  const pay = state.mode !== "order";
+  const units = lines.reduce((a, [, q]) => a + q, 0);
+  $("orderMeta").textContent = lines.length ? `${lines.length} productos · ${units} und` : "";
+  $("orderMeta").hidden = pay; $("editOrder").hidden = state.mode !== "pay";
+  $("orderSub").textContent = pay ? "Productos seleccionados" : "Resumen antes de cobrar";
+  $("goPay").hidden = pay;
+  $("orderBody").innerHTML = lines.length ? lines.map(([id, q]) => { const p = PRODUCTS[id];
+    const info = `<div><div class="name">${esc(p.name)}</div><div class="sub num">${money(p.price)} × ${q} · ${p.cat}</div></div>`;
+    return pay
+      ? `<div class="oline ro">${info}<div class="amt num">${money(p.price * q)}</div></div>`
+      : `<div class="oline">${info}
+          <div class="stepper"><button data-dec="${id}" aria-label="Quitar uno">−</button><span class="num">${q}</span><button data-inc="${id}" aria-label="Agregar uno">+</button></div>
+          <div class="amt num">${money(p.price * q)}</div>
+          <button class="icon-btn" data-del="${id}" aria-label="Eliminar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>`; }).join("")
+    : `<div class="empty"><strong>La orden está vacía</strong><span>Haz clic en un producto del catálogo para agregarlo.</span></div>`;
+  renderTotals();
+  $("goPay").disabled = !lines.length;
+}
+function add(id, d = 1) { const n = (order.get(id) || 0) + d; n > 0 ? order.set(id, n) : order.delete(id); renderOrder(); renderList(); }
+
+/* ---------- Paso 2 ---------- */
+function renderMethods() {
+  const m = state.method, coupon = COUPONS[m];
+  $("methods").innerHTML = METHODS.map(x => `<button type="button" class="method${x === m ? " on" : ""}" data-m="${x}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ICONS[x]}</svg>${x}</button>`).join("");
+  $("cashBox").hidden = m !== "Efectivo";
+  $("cardBox").hidden = m !== "Tarjeta";
+  $("couponBox").hidden = $("couponNote").hidden = !coupon;
+  const collapse = m === "Pago mixto" && !pickMethods;
+  $("methods").hidden = collapse; $("mixHead").hidden = !collapse;
+  $("mixBox").hidden = !collapse;
+  $("opBox").hidden = m === "Pago mixto";
+  $("opLbl").innerHTML = m === "Transferencia" ? 'Número de transferencia <span class="req">*</span>' : 'Número de operación o POS <span class="opt">(opcional)</span>';
+  if (coupon) { $("couponLbl").textContent = coupon[0]; $("coupon").placeholder = coupon[1]; }
+  if (m === "Pago mixto") renderMix();
+}
+function renderMix() {
+  // Filas compactas tipo tabla: los encabezados visibles están en .mix-cols; cada campo conserva su etiqueta accesible
+  $("mixRows").innerHTML = mix.map((r, i) => `<div class="mix-row" data-i="${i}">
+    <div class="mix-fields">
+      <div class="field"><label class="sr-only" for="mix-m-${i}">Medio de pago</label><select class="select" id="mix-m-${i}" data-k="m">${MIX_METHODS.map(o => `<option${o === r.m ? " selected" : ""}>${o}</option>`).join("")}</select></div>
+      <div class="field"><label class="sr-only" for="mix-a-${i}">Importe (S/)</label><input class="input num" id="mix-a-${i}" data-k="amt" inputmode="decimal" placeholder="0.00" value="${esc(r.amt)}"></div>
+      ${r.m === "Efectivo"
+      ? `<div class="field"><label class="sr-only" for="mix-r-${i}">Efectivo recibido (S/)</label><input class="input num" id="mix-r-${i}" data-k="rec" inputmode="decimal" placeholder="Recibido" value="${esc(r.rec)}"></div>`
+      : `<div class="field"><label class="sr-only" for="mix-o-${i}">Número de operación / POS (opcional)</label><input class="input num" id="mix-o-${i}" data-k="op" placeholder="N.º oper." value="${esc(r.op)}"></div>`}
+    </div>
+    <div class="mix-meta">${r.m === "Efectivo" ? `<div class="hint" data-hint>Ingresa cuánto entregó el cliente.</div>` : `<div class="hint">Operación / POS <span class="opt">(opcional)</span></div>`}
+      <div class="mix-actions"><button type="button" class="btn sm" data-act="fill">Completar saldo</button><button type="button" class="btn sm" data-act="del"${mix.length <= 2 ? " disabled" : ""}>Quitar</button></div></div>
+  </div>`).join("");
+}
+function renderTotals() {
+  const t = totals();
+  const pay = state.mode !== "order";
+  $("sSub").textContent = money(t.sub); $("sIgv").textContent = money(t.igv);
+  $("sDiscRow").hidden = !(pay && t.discount);
+  $("sDiscLbl").textContent = t.label; $("sDisc").textContent = "− " + money(t.discount);
+  $("sCanjeRow").hidden = !(pay && t.coupon);
+  $("sCanjeLbl").textContent = "Canje " + state.method; $("sCanje").textContent = "− " + money(t.afterDisc);
+  $("sTotLbl").textContent = pay ? "Total a cobrar" : "Total";
+  $("sTot").textContent = money(t.total); $("goPayAmt").textContent = money(t.total);
+  $("confirmAmt").textContent = money(t.total);
+  renderAssign(t);
+  return t;
+}
+function renderSummary() {
+  const t = renderTotals();
+  const m = state.method;
+
+  // efectivo
+  const rec = parse($("received").value);
+  const isCash = m === "Efectivo";
+  const change = rec == null ? 0 : r2(rec - t.total);
+  const h = $("recHint");
+  h.textContent = rec == null ? "Ingresa cuánto entregó el cliente." : change < 0 ? "Falta recibir " + money(-change) : "Vuelto: " + money(change);
+  h.className = "hint" + (rec != null ? (change < 0 ? " warn" : " ok") : "");
+  $("sRecRow").hidden = $("sChgRow").hidden = !(isCash && rec != null && change >= 0);
+  $("sRec").textContent = money(rec || 0); $("sChg").textContent = money(Math.max(change, 0));
+
+  // canje
+  if (COUPONS[m]) $("couponNote").textContent = `Canje ${m}: total a pagar ${money(0)}. Se descuenta inventario y se registra el costo en Kárdex. Ingrese el código del cupón.`;
+
+  // mixto
+  const assigned = r2(mix.reduce((a, r) => a + (parse(r.amt) || 0), 0));
+  const pending = r2(t.total - assigned);
+  $("mixBar").textContent = `Total: ${money(t.total)} · Asignado: ${money(assigned)} · Pendiente: ${money(pending)}`;
+  $("mixBar").classList.toggle("ok", pending === 0);
+  $("mixRows").querySelectorAll(".mix-row").forEach(row => {
+    const r = mix[+row.dataset.i], hint = row.querySelector("[data-hint]"); if (!hint) return;
+    const rr = parse(r.rec), a = parse(r.amt) || 0;
+    hint.textContent = rr == null ? "Ingresa cuánto entregó el cliente." : rr < a ? "Falta recibir " + money(a - rr) : "Vuelto: " + money(rr - a);
+    hint.className = "hint" + (rr != null ? (rr < a ? " warn" : " ok") : "");
+  });
+
+  // boleta: aviso por monto
+  const needsId = state.doc === "boleta" && t.total >= 300 && state.idType === "simple";
+  $("idHint").classList.toggle("warn", needsId);
+
+  // validación
+  // Cada faltante lleva al campo que lo resuelve (abre el panel o la vista correspondiente)
+  const miss = [];
+  const need = (label, target) => miss.push([label, target]);
+  if (state.disc === "custom" && !t.discount) need("valor del descuento", $("discType").value === "pct" ? "discPct" : "discAmt");
+  if (state.doc === "factura") {
+    if (!/^\d{11}$/.test($("ruc").value)) need("RUC de 11 dígitos", "ruc");
+    if (!$("razon").value.trim()) need("razón social", "razon");
+    if (!$("dir").value.trim()) need("dirección fiscal", "dir");
+  } else {
+    if (needsId) need("documento del cliente (monto ≥ S/ 300)", "idCombo");
+    if (state.idType === "dni" && !/^\d{8}$/.test($("docNum").value)) need("DNI de 8 dígitos", "docNum");
+    if (state.idType === "ce" && !$("docNum").value.trim()) need("carné de extranjería", "docNum");
+    if (state.idType !== "simple" && !$("personName").value.trim()) need("nombre", "personName");
+  }
+  if (isCash && t.total > 0 && (rec == null || change < 0)) need(rec == null ? "efectivo recibido" : "efectivo suficiente", "received");
+  if (m === "Transferencia" && !$("op").value.trim()) need("número de transferencia", "op");
+  if (COUPONS[m] && !$("coupon").value.trim()) need(COUPONS[m][0].toLowerCase(), "coupon");
+  if (m === "Pago mixto") {
+    if (pending !== 0) { const e = mix.findIndex(r => parse(r.amt) == null); need(pending > 0 ? "asignar " + money(pending) : "importes exceden el total", "mix-a-" + Math.max(e, 0)); }
+    const short = mix.findIndex(r => r.m === "Efectivo" && parse(r.rec) != null && parse(r.rec) < (parse(r.amt) || 0));
+    if (short >= 0) need("efectivo suficiente", "mix-r-" + short);
+  }
+  $("confirm").disabled = miss.length > 0;
+  missTargets = miss.map(x => x[1]);
+  $("missing").innerHTML = miss.length
+    ? `<span>Falta: ${miss.map(([l, id]) => `<button type="button" class="miss-go" data-go="${id}">${esc(l)}</button>`).join(", ")}</span>` : "";
+  // Marca las pestañas (vistas cortas) que tienen pendientes
+  const panes = new Set(missTargets.map(paneOf));
+  document.querySelectorAll("#payViews [data-view]").forEach(b => b.toggleAttribute("data-miss", panes.has(b.dataset.view)));
+  return t;
+}
+
+/* ---------- Modo ---------- */
+function setMode(mode) {
+  state.mode = mode;
+  const checkout = mode !== "order";
+  closeCombos(); closeAssign(false);
+  document.body.dataset.mode = mode;
+  $("workspace").classList.toggle("paying", checkout);
+  if (mode === "pay") setView("pago", false);
+  $("catalogPanel").hidden = checkout;
+  $("payPanel").hidden = !checkout;
+  $("orderPanel").hidden = mode === "done"; $("donePanel").hidden = mode !== "done";
+  $("checkoutForm").classList.toggle("locked", mode === "done");
+  $("back1").hidden = mode === "done";
+  $("cancelPay").disabled = $("confirm").disabled = $("assignBtn").disabled = mode === "done";
+  $("st1").className = "step " + (checkout ? "is-done" : "on");
+  $("st2").className = "step " + (checkout ? "on" : "");
+  $("subtitle").textContent = checkout ? "Completa el comprobante y la forma de pago." : "Selecciona productos, revisa la orden y completa el cobro.";
+  renderOrder();
+  if (mode === "pay") { renderMethods(); renderSummary(); }
+  if (mode === "order") renderList();
+}
+
+/* ---------- Asignación y descuento (popover) ---------- */
+let missTargets = [];
+let pickMethods = false;
+const titleCase = s => s.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+function renderAssign(t) {
+  const who = titleCase($("seller").value.trim());
+  $("assignWho").textContent = "Atiende: " + who;
+  let disc = "Sin descuento";
+  if (state.disc === "custom" && !t.discount) disc = "Descuento personalizado: falta valor";
+  else if (t.discount) disc = `${t.label} · − ${money(t.discount)}`;
+  $("assignDisc").textContent = disc;
+  $("assignBtn").classList.toggle("has-disc", state.disc !== "none");
+  $("assignBtn").setAttribute("aria-label", `Asignación y descuento. Atiende ${who}. ${disc}`);
+}
+function openAssign(focusFirst = true) {
+  closeCombos();
+  $("assign").classList.add("open"); $("assignBtn").setAttribute("aria-expanded", "true");
+  if (focusFirst) $("discCombo").querySelector(".combo-btn").focus();
+}
+function closeAssign(returnFocus) {
+  if (!$("assign").classList.contains("open")) return;
+  closeCombos();
+  $("assign").classList.remove("open"); $("assignBtn").setAttribute("aria-expanded", "false");
+  if (returnFocus) $("assignBtn").focus();
+}
+$("assignBtn").addEventListener("click", () => $("assign").classList.contains("open") ? closeAssign(false) : openAssign());
+$("assignDone").addEventListener("click", () => closeAssign(true));
+document.addEventListener("pointerdown", e => { if (!e.target.closest("#assign")) closeAssign(false); });
+// Tab fuera del panel lo cierra (el contenido se conserva)
+$("assign").addEventListener("focusout", e => { if (e.relatedTarget && !$("assign").contains(e.relatedTarget)) closeAssign(false); });
+
+/* ---------- Vistas cortas (pantallas estrechas o bajas) ---------- */
+const VIEWS = ["pago", "cliente", "formato", "orden"];
+function paneOf(id) {
+  const el = $(id); if (!el) return "pago";
+  if (el.closest("#assignPop")) return "assign";
+  const pane = el.closest("[data-pane]"); return pane ? pane.dataset.pane : "pago";
+}
+function setView(v, focusTab) {
+  document.body.dataset.view = v;
+  document.querySelectorAll("#payViews [role=tab]").forEach(b => {
+    const on = b.dataset.view === v; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1;
+    if (on && focusTab) b.focus();
+  });
+}
+$("payViews").addEventListener("click", e => { const b = e.target.closest("[role=tab]"); if (b) setView(b.dataset.view); });
+$("payViews").addEventListener("keydown", e => {
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  const tabs = [...$("payViews").querySelectorAll("[role=tab]")].filter(b => b.offsetParent);
+  const i = tabs.findIndex(b => b.dataset.view === document.body.dataset.view);
+  const n = tabs[(i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+  e.preventDefault(); setView(n.dataset.view, true);
+});
+// Llevar al campo pendiente: abre el panel o la vista que lo contiene y le da foco
+function goToField(id) {
+  const pane = paneOf(id);
+  if (pane === "assign") openAssign(false); else { closeAssign(false); setView(pane); }
+  const el = $(id); const f = el && (el.classList.contains("combo") ? el.querySelector(".combo-btn") : el);
+  if (f) requestAnimationFrame(() => f.focus());
+}
+$("missing").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) goToField(b.dataset.go); });
+$("mixChange").addEventListener("click", () => { pickMethods = true; renderMethods(); $("methods").querySelector(".method.on").focus(); });
+
+/* ---------- Eventos ---------- */
+$("list").addEventListener("click", e => { const b = e.target.closest(".pcard"); if (b) add(+b.dataset.id); });
+$("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { state.cat = b.dataset.cat; renderChips(); renderList(); } });
+$("orderBody").addEventListener("click", e => { const t = e.target.closest("button"); if (!t || state.mode !== "order") return;
+  if (t.dataset.inc) add(+t.dataset.inc, 1); if (t.dataset.dec) add(+t.dataset.dec, -1); if (t.dataset.del) add(+t.dataset.del, -order.get(+t.dataset.del)); });
+$("q").addEventListener("input", renderList);
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") { const f = $("list").querySelector(".pcard"); if (f) { add(+f.dataset.id); $("q").select(); } } });
+$("goPay").addEventListener("click", () => setMode("pay"));
+$("back1").addEventListener("click", () => setMode("order"));
+$("cancelPay").addEventListener("click", () => setMode("order"));
+$("editOrder").addEventListener("click", () => setMode("order"));
+
+const discCombo = makeCombo($("discCombo"), "Descuento o convenio", DISCOUNTS, () => state.disc, v => { state.disc = v; $("customDisc").hidden = v !== "custom"; renderSummary(); });
+const idCombo = makeCombo($("idCombo"), "Identificación para la boleta electrónica", ID_TYPES, () => state.idType, v => {
+  state.idType = v; $("personFields").hidden = v === "simple";
+  $("docNumLbl").innerHTML = (v === "dni" ? "DNI" : "Carné de extranjería") + ' <span class="req">*</span>';
+  $("docNum").placeholder = v === "dni" ? "8 dígitos" : "Hasta 12 caracteres";
+  $("docNum").inputMode = v === "dni" ? "numeric" : "text";
+  $("docBtn").hidden = v !== "dni"; $("docNumWrap").style.gridTemplateColumns = v === "dni" ? "" : "1fr";
+  renderSummary();
+});
+$("discType").addEventListener("change", () => {
+  const pct = $("discType").value === "pct"; $("discPctField").hidden = !pct; $("discAmtField").hidden = pct; renderSummary();
+});
+
+document.querySelectorAll("[data-seg]").forEach(seg => seg.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  seg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  state[seg.dataset.seg] = b.dataset.v;
+  if (seg.dataset.seg === "doc") { $("boletaFields").hidden = b.dataset.v !== "boleta"; $("facturaFields").hidden = b.dataset.v !== "factura"; }
+  renderSummary();
+}));
+$("methods").addEventListener("click", e => { const b = e.target.closest(".method"); if (!b) return; state.method = b.dataset.m; pickMethods = false; renderMethods(); renderSummary(); });
+
+// pago mixto: los cambios de valor no redibujan (se conserva el foco); el cambio de medio sí
+$("mixRows").addEventListener("input", e => { const row = e.target.closest(".mix-row"), k = e.target.dataset.k; if (!row || !k || k === "m") return; mix[+row.dataset.i][k] = e.target.value; renderSummary(); });
+$("mixRows").addEventListener("change", e => { const row = e.target.closest(".mix-row"); if (!row || e.target.dataset.k !== "m") return; mix[+row.dataset.i].m = e.target.value; renderMix(); renderSummary(); });
+$("mixRows").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"), row = e.target.closest(".mix-row"); if (!b || !row) return;
+  const i = +row.dataset.i;
+  if (b.dataset.act === "del" && mix.length > 2) mix.splice(i, 1);
+  if (b.dataset.act === "fill") {
+    const t = totals(); const others = mix.reduce((a, r, j) => a + (j === i ? 0 : parse(r.amt) || 0), 0);
+    mix[i].amt = Math.max(r2(t.total - others), 0).toFixed(2);
+  }
+  renderMix(); renderSummary();
+});
+$("mixAdd").addEventListener("click", () => { mix.push(newMix("Efectivo")); renderMix(); renderSummary(); });
+
+$("checkoutForm").addEventListener("input", e => { if (!e.target.closest("#mixRows")) renderSummary(); });
+$("assignPop").addEventListener("input", renderSummary);
+$("confirm").addEventListener("click", () => {
+  const t = renderSummary(); if ($("confirm").disabled) return;
+  const serie = state.doc === "factura" ? "F001-000418" : "B001-002315";
+  const how = state.method === "Tarjeta" ? "Tarjeta de " + state.card.toLowerCase() : state.method;
+  $("doneInfo").textContent = `${state.doc === "factura" ? "Factura" : "Boleta"} ${serie} · ${money(t.total)} · ${how} · ${state.format}`;
+  const rec = parse($("received").value);
+  $("doneChange").textContent = state.method === "Efectivo" && rec != null && rec > t.total ? `Entregar vuelto: ${money(rec - t.total)}` : "";
+  setMode("done");
+});
+$("newSale").addEventListener("click", () => {
+  order.clear(); document.querySelectorAll("#checkoutForm input:not([readonly]), #assignPop input:not([readonly])").forEach(i => i.value = "");
+  state.disc = "none"; discCombo.refresh(); $("customDisc").hidden = true;
+  mix = [newMix("Efectivo"), newMix("Tarjeta de débito")];
+  setMode("order"); $("q").focus();
+});
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && state.mode === "order") { e.preventDefault(); $("q").focus(); $("q").select(); }
+  // Escape cierra primero lo que esté abierto (lista, luego panel) y solo después vuelve a la orden
+  if (e.key === "Escape" && state.mode === "pay") {
+    if (document.querySelector(".combo.open")) closeCombos();
+    else if ($("assign").classList.contains("open")) closeAssign(true);
+    else setMode("order");
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && state.mode === "pay") {
+    if ($("confirm").disabled && missTargets.length) goToField(missTargets[0]); else $("confirm").click();
+  }
+});
+
+/* ---------- Inicio (y presets para capturas: #cobro, #factura) ---------- */
+renderChips(); setMode("order");
+if (location.hash === "#cobro" || location.hash === "#factura") {
+  document.querySelectorAll(".view").forEach(v => v.style.animation = "none");
+  setMode("pay");
+  if (location.hash === "#cobro") { $("received").value = "20.00"; }
+  else {
+    document.querySelector('[data-seg="doc"] [data-v="factura"]').click();
+    state.method = "Yape"; renderMethods();
+    $("ruc").value = "20601234567"; $("razon").value = "INVERSIONES EJEMPLO S.A.C.";
+  }
+  renderSummary();
+}
+</script>
+<script src="nav.js"></script>
+</body>
+</html>
