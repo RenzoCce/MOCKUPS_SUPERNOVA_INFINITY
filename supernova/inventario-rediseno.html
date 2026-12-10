@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventario — rediseño · Supernova</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --surface: #ffffff;
+    --surface-2: #fafbfd;
+    --border: #e3e8f0;
+    --border-strong: #d0d7e2;
+    --text: #0f172a;
+    --muted: #556274;
+    --faint: #5b6b80;
+    --primary: #2563eb;
+    --primary-soft: #eef3fe;
+    --ok: #15803d;
+    --ok-soft: #ecfdf3;
+    --warn: #b45309;
+    --warn-soft: #fff7ed;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --info: #475569;
+    --info-soft: #f1f5f9;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-size: 16px; color: var(--text);
+    background: var(--bg); overflow: hidden; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  input, select { font: inherit; color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+  kbd { font-family: inherit; font-size: 13px; line-height: 1; color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 3px 5px; background: var(--bg); }
+
+  /* ---------- Shell ---------- */
+  .app { display: grid; grid-template-columns: 64px 1fr; height: 100vh; }
+  .rail { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; }
+  .rail .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; margin-bottom: 14px; }
+  .rail .ico { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); }
+  .rail .ico.on { background: var(--primary-soft); color: var(--primary); }
+  .rail svg { width: 18px; height: 18px; }
+  .main { display: flex; flex-direction: column; min-height: 0; padding: var(--space-page-y) var(--space-page-x) var(--space-page-x); gap: var(--space-block); }
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-block); animation: enter 180ms var(--ease-out); }
+  @keyframes enter { from { opacity: 0; transform: translateY(4px); } }
+  @media (prefers-reduced-motion: reduce) { .view { animation: none; } }
+
+  /* ---------- Encabezado ---------- */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .topbar h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+  .topbar p { color: var(--muted); font-size: 15px; margin-top: 2px; }
+  .actions { display: flex; gap: 8px; }
+  .btn { height: 36px; padding: 0 14px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-weight: 500; border: 1px solid var(--border-strong); background: var(--surface); white-space: nowrap; transition: transform 160ms var(--ease-out); }
+  .btn svg { width: 16px; height: 16px; }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn.sm { height: 30px; padding: 0 10px; font-size: 15px; border-radius: 8px; }
+  .btn.link { border-color: transparent; color: var(--primary); padding: 0 8px; height: 30px; font-size: 15px; }
+  @media (hover: hover) and (pointer: fine) { .btn:not(.primary):hover { background: var(--bg); } }
+
+  /* Pestañas */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-top: -4px; }
+  .tab { height: 38px; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px; font-weight: 500; color: var(--muted);
+    border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab svg { width: 16px; height: 16px; }
+  .tab.on { color: var(--text); border-bottom-color: var(--primary); }
+  @media (hover: hover) and (pointer: fine) { .tab:not(.on):hover { color: var(--text); } }
+
+  /* ---------- KPIs ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-block); }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; text-align: left;
+    display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; transition: transform 160ms var(--ease-out); }
+  .kpi:active { transform: scale(0.985); }
+  .kpi .label { font-size: 14px; color: var(--muted); }
+  .kpi .value { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; grid-column: 1; }
+  .kpi .hint { font-size: 14px; color: var(--muted); grid-column: 1 / -1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi .go { grid-row: 1 / 3; grid-column: 2; font-size: 14px; font-weight: 500; color: var(--primary); }
+  .kpi.warn .value { color: var(--warn); }
+  .kpi.danger .value { color: var(--danger); }
+  .kpi.on { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; }
+  .kpi.static { cursor: default; }
+  .kpi.static:active { transform: none; }
+  @media (hover: hover) and (pointer: fine) { .kpi:not(.static):hover { border-color: var(--border-strong); } }
+  .multi { display: flex; gap: 14px; align-items: baseline; grid-column: 1 / -1; flex-wrap: wrap; }
+  .multi span { font-size: 14px; color: var(--muted); }
+  .multi b { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); margin-right: 3px; }
+  .multi.in b { color: var(--ok); } .multi.out b { color: var(--danger); }
+
+  /* ---------- Panel / tabla ---------- */
+  .panel { flex: 1; min-height: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; }
+  .toolbar { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .search { position: relative; flex: 1 1 240px; max-width: 340px; }
+  .search > svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--muted); }
+  .search input { width: 100%; height: 36px; padding: 0 52px 0 32px; border: 1px solid var(--border-strong); border-radius: 9px; outline: none; font-size: 15px; }
+  .search kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+  .select, .date { height: 36px; border: 1px solid var(--border-strong); border-radius: 9px; background: #fff; outline: none; font-size: 15px; }
+  .select { padding: 0 30px 0 10px; appearance: none; max-width: 230px;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2364748b' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center; }
+  .date { padding: 0 8px; width: 132px; }
+  .range { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+  .search input:focus, .select:focus, .date:focus, .field input:focus, .field select:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 0 0 4px var(--focus-halo); }
+  .toolbar .spacer { flex: 1; }
+
+  .seg { display: inline-grid; grid-auto-flow: column; padding: 3px; gap: 2px; background: var(--bg); border-radius: 9px; border: 1px solid var(--border); }
+  .seg button { height: 28px; padding: 0 10px; border-radius: 7px; font-size: 15px; font-weight: 500; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; transition: transform 120ms var(--ease-out); }
+  .seg button:active { transform: scale(0.97); }
+  .seg button.on { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(15,23,42,.08), 0 0 0 1px var(--border); }
+  .seg button span { font-size: 13px; color: var(--faint); }
+
+  .subbar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2); font-size: 14px; color: var(--muted); flex-wrap: wrap; }
+  .subbar .dot { color: var(--border-strong); }
+  .filter-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 4px 0 10px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-weight: 500; }
+  .filter-chip button { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; }
+  .filter-chip svg { width: 12px; height: 12px; }
+  .subbar .clear { color: var(--primary); font-weight: 500; font-size: 14px; }
+
+  .table-wrap { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); text-align: left; font-size: 14px; font-weight: 500; color: var(--muted);
+    padding: 10px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tbody td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: 0; }
+  @media (hover: hover) and (pointer: fine) { tbody tr:hover td { background: var(--surface-2); } }
+  th.r, td.r { text-align: right; }
+  .pname { font-weight: 500; line-height: 1.3; }
+  .code { font-size: 14px; color: var(--faint); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .cat { color: var(--muted); font-size: 15px; }
+  .type { display: inline-block; font-size: 14px; padding: 2px 8px; border-radius: 6px; background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+  .stock { display: grid; gap: 4px; min-width: 150px; }
+  .stock .qty { display: flex; align-items: baseline; gap: 8px; }
+  .stock .qty b { font-weight: 600; }
+  .badge { font-size: 13px; font-weight: 600; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.low { background: var(--warn-soft); color: var(--warn); }
+  .badge.out { background: var(--danger-soft); color: var(--danger); }
+  .bar { height: 4px; border-radius: 4px; background: var(--bg); overflow: hidden; width: 120px; }
+  .bar i { display: block; height: 100%; border-radius: 4px; background: var(--ok); }
+  .bar.low i { background: #f59e0b; } .bar.out i { background: var(--danger); }
+  .na { color: var(--faint); font-size: 15px; }
+  .row-actions { display: inline-flex; gap: 6px; justify-content: flex-end; align-items: center; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); transition: transform 120ms var(--ease-out); }
+  .icon-btn svg { width: 16px; height: 16px; }
+  .icon-btn:active { transform: scale(0.92); }
+  @media (hover: hover) and (pointer: fine) { .icon-btn:hover { background: var(--bg); color: var(--text); } }
+  .muted-row td { opacity: .55; }
+  .empty { padding: 48px; text-align: center; color: var(--muted); }
+
+  /* ---------- Kardex ---------- */
+  .when { white-space: nowrap; }
+  .when b { font-weight: 500; display: block; }
+  .when span { font-size: 14px; color: var(--faint); }
+  .plink { font-weight: 500; text-align: left; line-height: 1.3; }
+  @media (hover: hover) and (pointer: fine) { .plink:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; } }
+  .mv { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .mv svg { width: 11px; height: 11px; }
+  .mv.in { background: var(--ok-soft); color: var(--ok); }
+  .mv.out { background: var(--danger-soft); color: var(--danger); }
+  .mv.adj { background: var(--warn-soft); color: var(--warn); }
+  .mv.info { background: var(--info-soft); color: var(--info); }
+  .mv.rep { background: var(--primary-soft); color: var(--primary); }
+  .detail { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .qtyv { font-weight: 600; white-space: nowrap; }
+  .qtyv.pos { color: var(--ok); } .qtyv.neg { color: var(--danger); }
+  .stack-num b { font-weight: 600; display: block; }
+  .stack-num span { font-size: 14px; color: var(--faint); }
+  td.num, td .num, .stack-num, .qtyv { white-space: nowrap; }
+  .dash { color: var(--faint); }
+  .user { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font-size: 12px; font-weight: 700; display: grid; place-items: center; flex: none; }
+  .new-row td { background: #fffbeb; }
+  .placeholder { flex: 1; display: grid; place-content: center; text-align: center; gap: 6px; color: var(--muted); }
+  .placeholder strong { color: var(--text); font-size: 17px; }
+
+  /* ---------- Popovers ---------- */
+  .pop { position: fixed; z-index: 10; background: #fff; border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: 0 10px 30px -10px rgba(15,23,42,.25), 0 2px 6px rgba(15,23,42,.06);
+    transform-origin: top right; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
+  .pop[data-closed] { opacity: 0; transform: scale(0.96); pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .pop { transition: opacity 120ms ease; } .pop[data-closed] { transform: none; } }
+  .menu { width: 210px; padding: 4px; }
+  .menu button { width: 100%; height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 6px; font-size: 15px; text-align: left; }
+  .menu button svg { width: 15px; height: 15px; color: var(--muted); }
+  .menu button.danger, .menu button.danger svg { color: var(--danger); }
+  .menu hr { border: 0; height: 1px; background: var(--border); margin: 4px 0; }
+  @media (hover: hover) and (pointer: fine) { .menu button:hover { background: var(--bg); } .menu button.danger:hover { background: var(--danger-soft); color: var(--danger); } }
+
+  .adjust { width: 300px; padding: 14px; display: grid; gap: 12px; }
+  .adjust h4 { font-size: 15px; font-weight: 600; }
+  .adjust .now { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .adjust .seg { display: grid; grid-auto-columns: 1fr; }
+  .field label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+  .field input, .field select { width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; outline: none; background: #fff; }
+  .field select { appearance: none; padding-right: 30px;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2364748b' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center; }
+  .qty-row { display: grid; grid-template-columns: 36px 1fr 36px; gap: 6px; }
+  .qty-row input { text-align: center; font-weight: 600; }
+  .qty-row button { height: 36px; border: 1px solid var(--border-strong); border-radius: 8px; color: var(--muted); font-size: 18px; transition: transform 120ms var(--ease-out); }
+  .qty-row button:active { transform: scale(0.94); }
+  .result { font-size: 14px; color: var(--muted); display: flex; justify-content: space-between; padding: 8px 10px; background: var(--surface-2); border-radius: 8px; border: 1px solid var(--border); }
+  .result b { color: var(--text); }
+  .adjust .foot { display: flex; justify-content: flex-end; gap: 8px; }
+
+  .toast { position: fixed; right: 20px; bottom: 20px; background: var(--text); color: #fff; padding: 8px 8px 8px 14px; border-radius: 10px; font-size: 15px;
+    display: flex; align-items: center; gap: 12px; min-height: 40px;
+    box-shadow: 0 10px 30px -10px rgba(15,23,42,.4); transition: opacity 200ms ease, transform 200ms var(--ease-out); }
+  .toast button { color: #93c5fd; font-weight: 600; padding: 4px 8px; border-radius: 6px; }
+  .toast[data-closed] { opacity: 0; transform: translateY(8px); pointer-events: none; }
+
+  /* Foco visible (teclado): anillo sólido, contraste ≥ 3:1 */
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  /* Pantallas táctiles de caja: objetivos de 44px */
+  @media (pointer: coarse) {
+    .icon-btn, .remove { width: 44px; height: 44px; }
+    .stepper { height: 44px; }
+    .stepper button { width: 44px; }
+  }
+
+  /* Tablet: la página se desplaza en vez de recortar el contenido */
+  @media (max-width: 900px) {
+    html, body { height: auto; }
+    body { overflow: auto; }
+    .app { height: auto; min-height: 100vh; }
+  }
+  /* Ícono de Excel en los botones de exportar */
+  .xls rect { fill: #1d6f42; }
+  .xls path { stroke: #fff; }
+  :root[data-mode="oscuro"] .xls rect { fill: #7fd3a1; }
+  :root[data-mode="oscuro"] .xls path { stroke: #10261a; }
+</style>
+
+<script src="tema.js"></script>
+<link rel="stylesheet" href="supernova.css">
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="Navegación">
+    <div class="logo"><img src="assets/supernova.png" alt="Supernova · Inicio" width="900" height="455"></div>
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 8H6"/></svg></span>
+    <span class="ico on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg></span>
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/></svg></span>
+  </nav>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1>Inventario</h1>
+        <p id="subtitle"></p>
+      </div>
+      <div class="actions" id="actCatalog">
+        <button class="btn" data-export><svg class="xls" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="4"/><path d="M8.2 7.8l7.6 8.4M15.8 7.8l-7.6 8.4" fill="none" stroke-width="2.3" stroke-linecap="round"/></svg>Exportar Excel</button>
+        <button class="btn" data-go="ingresos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V7M7 12l5-5 5 5"/><path d="M4 21h16"/></svg>Ingresar stock</button>
+        <button class="btn primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>Nuevo producto</button>
+      </div>
+      <div class="actions" id="actKardex" hidden>
+        <button class="btn" id="kRefresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Actualizar</button>
+        <button class="btn" data-export><svg class="xls" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="4"/><path d="M8.2 7.8l7.6 8.4M15.8 7.8l-7.6 8.4" fill="none" stroke-width="2.3" stroke-linecap="round"/></svg>Exportar Excel</button>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs" aria-label="Secciones">
+      <button class="tab on" data-tab="catalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>Catálogo y stock</button>
+      <button class="tab" data-tab="kardex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>Kardex valorizado</button>
+      <button class="tab" data-tab="ingresos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V7M7 12l5-5 5 5"/><path d="M4 21h16"/></svg>Ingresos de stock</button>
+    </nav>
+
+    <!-- ================= CATÁLOGO ================= -->
+    <div class="view" id="viewCatalog">
+      <section class="kpis" id="kpis"></section>
+      <section class="panel" aria-label="Productos">
+        <div class="toolbar">
+          <label class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="q" type="search" aria-label="Buscar productos" placeholder="Buscar por nombre o código" autocomplete="off"><kbd>Ctrl K</kbd>
+          </label>
+          <div class="seg" id="typeSeg"></div>
+          <span class="spacer"></span>
+          <select class="select" id="cat" aria-label="Categoría"></select>
+          <select class="select" id="sub" aria-label="Subgrupo"><option value="">Todos los subgrupos</option><option>Bebidas</option><option>Snacks</option><option>Paquetes</option><option>Cocina</option></select>
+          <select class="select" id="sede" aria-label="Sede"><option>Sede: Primavera</option><option>Sede: La Molina</option></select>
+          <select class="select" id="estado" aria-label="Estado"><option value="act">Activos</option><option value="des">Desactivados</option></select>
+        </div>
+        <div class="subbar" id="subbar"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Producto</th><th>Categoría</th><th>Tipo</th><th>Stock</th><th class="r">Precio venta</th><th class="r">Acciones</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= KARDEX ================= -->
+    <div class="view" id="viewKardex" hidden>
+      <section class="kpis" id="kKpis"></section>
+      <section class="panel" aria-label="Movimientos">
+        <div class="toolbar">
+          <label class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="kq" type="search" aria-label="Buscar movimientos" placeholder="Producto, detalle, comprobante o usuario" autocomplete="off"><kbd>Ctrl K</kbd>
+          </label>
+          <select class="select" id="kProd" aria-label="Producto"></select>
+          <select class="select" id="kSede" aria-label="Sede"><option>Sede: Primavera</option><option>Sede: La Molina</option></select>
+          <span class="spacer"></span>
+          <div class="seg" id="kRange">
+            <button data-r="0">Hoy</button><button data-r="7" class="on">7 días</button><button data-r="30">30 días</button>
+          </div>
+          <span class="range"><input class="date" type="date" id="kFrom" aria-label="Desde">–<input class="date" type="date" id="kTo" aria-label="Hasta"></span>
+        </div>
+        <div class="toolbar"><div class="seg" id="kType"></div></div>
+        <div class="subbar" id="kSubbar"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Fecha</th><th>Producto</th><th>Movimiento</th><th>Comprobante</th><th class="r">Cantidad</th>
+              <th class="r">Costo</th><th class="r">Venta</th><th class="r">Stock final</th><th>Usuario</th>
+            </tr></thead>
+            <tbody id="kRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= INGRESOS ================= -->
+    <div class="view" id="viewIngresos" hidden>
+      <section class="panel"><div class="placeholder">
+        <strong>Ingresos de stock</strong>
+        <span>Entradas, detalles y comprobantes. (No incluida en esta maqueta.)</span>
+      </div></section>
+    </div>
+  </main>
+</div>
+
+<!-- Menú de más acciones -->
+<div class="pop menu" id="menu" data-closed role="menu">
+  <button data-act="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Editar producto</button>
+  <button data-act="kardex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Ver kardex</button>
+  <button data-act="move" class="phys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></svg>Transferir a otra sede</button>
+  <hr>
+  <button data-act="toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span id="toggleLbl">Desactivar</span></button>
+  <button data-act="delete" class="danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Eliminar</button>
+</div>
+
+<!-- Ajuste rápido de stock -->
+<div class="pop adjust" id="adjust" data-closed role="dialog" aria-label="Ajustar stock">
+  <div><h4 id="adjName"></h4><div class="now" id="adjNow"></div></div>
+  <div class="seg" id="adjType"><button class="on" data-v="in">Entrada</button><button data-v="out">Salida</button></div>
+  <div class="field"><label for="adjQty">Cantidad</label>
+    <div class="qty-row"><button data-d="-1" aria-label="Restar uno">−</button><input id="adjQty" class="num" inputmode="decimal" value="1"><button data-d="1" aria-label="Sumar uno">+</button></div></div>
+  <div class="field"><label for="adjWhy">Motivo</label>
+    <select id="adjWhy"><option>Compra / reposición</option><option>Merma o vencimiento</option><option>Consumo interno</option><option>Corrección de conteo</option></select></div>
+  <div class="result"><span>Stock resultante</span><b class="num" id="adjResult"></b></div>
+  <div class="foot"><button class="btn sm" id="adjCancel">Cancelar</button><button class="btn sm primary" id="adjSave">Guardar ajuste</button></div>
+</div>
+
+<div class="toast" id="toast" data-closed><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
+
+<script>
+/* ======================= DATOS ======================= */
+/* name, code, cat, type, stock, unit, min, price, cost */
+const DATA = [
+  ["3 Horas Full Access + Pop Corn Grande","INF-8963941476822357","Taquilla","Combo",null,"",0,35,0],
+  ["3 Horas PC General","INF-9242667500691106","Taquilla","Servicio",null,"",0,15,0],
+  ["4 Horas Full Access + Pop Corn Grande","INF-4700048529878963","Taquilla","Combo",null,"",0,40,0],
+  ["Agua San Mateo 500ml","INF-3859015559708340","Cafetería","Físico",42,"und",10,4,1.41],
+  ["Agua San Mateo con gas 500ml","INF-6595161468981517","Cafetería","Físico",3,"und",10,4,1.36],
+  ["Aceite","INF-3053689998510771","Cafetería","Insumo",4.436,"L",10,0,9.5],
+  ["Cheetos Picante","INF-1188422014763355","Cafetería","Físico",3,"und",8,3,1.97],
+  ["Coca Cola 600ml","INF-7781200391827710","Cafetería","Físico",0,"und",12,5,2.6],
+  ["Coca Cola 500ml","INF-2231009845512044","Cafetería","Físico",18,"und",12,4.5,2.1],
+  ["Cuates Picante 43g","INF-5520017733681902","Cafetería","Físico",13,"und",6,2.5,1.01],
+  ["Cuates Tradicional","INF-6621043399120056","Cafetería","Físico",22,"und",6,2.5,1.01],
+  ["Doritos 21g","INF-9910233847710013","Cafetería","Físico",15,"und",6,2.5,1.2],
+  ["Pop Corn Grande","INF-4410998812001133","Cafetería","Receta",null,"",0,9,0],
+  ["Maíz pop corn","INF-3390011288477120","Cafetería","Insumo",12.5,"kg",5,0,6],
+  ["Polo Speas Negro","INF-1200548873301266","Merch","Físico",8,"und",4,39.9,18],
+  ["Taza Speas","INF-1200548873301899","Merch","Físico",6,"und",4,25,9.5],
+  ["Ficha Arcade x10","INF-7700124498812004","Arcade","Físico",120,"und",40,10,7.15],
+  ["Paquete Cumpleaños Básico","INF-6612009934177250","Cumpleaños","Combo",null,"",0,250,0],
+  ["Black Friday Golden Ticket","INF-8800124437719021","Taquilla","Servicio",null,"",0,175,0],
+].map(([name, code, cat, type, stock, unit, min, price, cost], id) => ({ id, name, code, cat, type, stock, unit, min, price, cost, active: id !== 17 }));
+
+const TYPES = ["Todos", "Físico", "Insumo", "Receta", "Combo", "Servicio"];
+const tracked = p => p.stock !== null;
+const status = p => !tracked(p) ? "na" : p.stock <= 0 ? "out" : p.stock < p.min ? "low" : "ok";
+const $ = id => document.getElementById(id);
+const NF = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 3 });
+const MF = new Intl.NumberFormat("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = n => "S/ " + MF.format(n);
+const fmtQty = (n, u) => NF.format(n) + (u ? " " + u : "");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ---------- Movimientos de kardex (generados, coherentes con el stock actual) ---------- */
+const NOW = new Date(2026, 11, 2, 18, 30);
+const USERS = ["Alejandro Alberto Arcos Milla", "Renzo Piero Ccente Alfonso", "María López Quispe"];
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const pick = a => a[Math.floor(rnd() * a.length)];
+let ticket = 2790, factura = 410, mvId = 795600;
+const MOVES = [];
+function addMove(m) { MOVES.push({ id: ++mvId, ...m }); }
+DATA.forEach(p => {
+  const n = 3 + Math.floor(rnd() * 4);
+  for (let i = 0; i < n; i++) {
+    const at = new Date(NOW - rnd() * 12 * 864e5);
+    const user = pick(USERS);
+    if (!tracked(p)) {
+      const q = -(1 + Math.floor(rnd() * 2)); ticket++;
+      addMove({ at, pid: p.id, kind: "info", qty: q, detail: `Venta INF-${ticket} (venta directa) · sin stock propio`, doc: `B001-00${ticket - 400}`, user });
+      continue;
+    }
+    const r = rnd(), dec = p.unit !== "und";
+    if (r < 0.55) { ticket++; const q = dec ? -+(0.1 + rnd() * 0.6).toFixed(3) : -(1 + Math.floor(rnd() * 3));
+      addMove({ at, pid: p.id, kind: "out", qty: q, detail: dec ? `Consumo por receta · Pop Corn Grande` : `Venta INF-${ticket} (venta directa) · Lote ${100 + Math.floor(rnd() * 80)}`, doc: dec ? null : `B001-00${ticket - 400}`, user }); }
+    else if (r < 0.75) { factura++; const q = dec ? +(2 + rnd() * 6).toFixed(3) : 12 + Math.floor(rnd() * 24);
+      addMove({ at, pid: p.id, kind: "in", qty: q, detail: `Compra a proveedor · ${pick(["Distribuidora Lima Norte", "Backus", "PepsiCo Alimentos"])}`, doc: `F001-000${factura}`, user }); }
+    else if (r < 0.9) { const q = (rnd() < 0.7 ? -1 : 1) * (1 + Math.floor(rnd() * 8));
+      addMove({ at, pid: p.id, kind: "adj", qty: q, detail: `Ajuste de inventario (${q < 0 ? "−" : "+"}) · Corrección de conteo`, doc: null, user }); }
+    else { ticket++;
+      addMove({ at, pid: p.id, kind: "rep", qty: 1, detail: `Reposición por anulación de INF-${ticket - 20}`, doc: null, user }); }
+  }
+});
+/* Saldos: se calculan hacia atrás desde el stock actual. Si un saldo anterior quedara
+   negativo, el movimiento se corrige para que la historia sea coherente. */
+(function computeBalances() {
+  const r3 = n => Math.round(n * 1000) / 1000;
+  DATA.filter(tracked).forEach(p => {
+    let run = p.stock;
+    MOVES.filter(m => m.pid === p.id).sort((a, b) => b.at - a.at).forEach(m => {
+      m.after = r3(run);
+      if (r3(run - m.qty) < 0) {
+        if (m.qty > 0 && run > 0) { m.qty = r3(run); }
+        else { m.kind = "out"; m.qty = p.unit === "und" ? -1 : -0.2; m.detail = `Venta INF-${++ticket} (venta directa)`; m.doc = `B001-00${ticket - 400}`; }
+        if (m.kind === "adj") m.detail = `Ajuste de inventario (${m.qty < 0 ? "−" : "+"}) · Corrección de conteo`;
+      }
+      run = r3(run - m.qty);
+    });
+  });
+})();
+
+/* ======================= ESTADO / PESTAÑAS ======================= */
+const state = { tab: "catalog", type: "Todos", status: null, k: { kind: "all", prod: "", lastNew: null } };
+const SUBTITLES = {
+  catalog: "Stock, precios y combos de la sede actual.",
+  kardex: "Cada entrada, salida y ajuste con su costo, venta, saldo y responsable.",
+  ingresos: "Registra entradas de mercadería con su comprobante.",
+};
+function setTab(tab) {
+  closePop(); state.tab = tab;
+  $("tabs").querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === tab));
+  $("viewCatalog").hidden = tab !== "catalog"; $("viewKardex").hidden = tab !== "kardex"; $("viewIngresos").hidden = tab !== "ingresos";
+  $("actCatalog").hidden = tab !== "catalog"; $("actKardex").hidden = tab !== "kardex";
+  $("subtitle").textContent = SUBTITLES[tab];
+  if (tab === "catalog") { renderKpis(); render(); }
+  if (tab === "kardex") renderKardex();
+}
+
+/* ======================= CATÁLOGO ======================= */
+function renderKpis() {
+  const act = DATA.filter(p => p.active);
+  const lowL = act.filter(p => status(p) === "low"), outL = act.filter(p => status(p) === "out");
+  const noTrack = act.filter(p => !tracked(p)).length;
+  $("kpis").innerHTML = `
+    <div class="kpi static"><span class="label">Productos activos</span><span class="value num">${act.length}</span><span class="hint">${DATA.length - act.length} desactivado · Sede Primavera</span></div>
+    <button class="kpi warn${state.status === "low" ? " on" : ""}" data-status="low"><span class="label">Stock bajo</span><span class="value num">${lowL.length}</span><span class="go">${state.status === "low" ? "Filtrando" : "Ver"}</span><span class="hint">${esc(lowL.map(p => p.name).join(", ") || "Ninguno")}</span></button>
+    <button class="kpi danger${state.status === "out" ? " on" : ""}" data-status="out"><span class="label">Agotados</span><span class="value num">${outL.length}</span><span class="go">${state.status === "out" ? "Filtrando" : "Ver"}</span><span class="hint">${esc(outL.map(p => p.name).join(", ") || "Ninguno")}</span></button>
+    <div class="kpi static"><span class="label">Sin control de stock</span><span class="value num">${noTrack}</span><span class="hint">Combos, servicios y recetas</span></div>`;
+}
+function renderTypeSeg(list) {
+  $("typeSeg").innerHTML = TYPES.map(t => {
+    const n = t === "Todos" ? list.length : list.filter(p => p.type === t).length;
+    return `<button class="${t === state.type ? "on" : ""}" data-t="${t}">${t}<span>${n}</span></button>`;
+  }).join("");
+}
+function renderCats() {
+  const cats = [...new Set(DATA.map(p => p.cat))];
+  $("cat").innerHTML = `<option value="">Todas las categorías</option>` + cats.map(c => `<option>${c}</option>`).join("");
+}
+function render() {
+  const term = $("q").value.trim().toLowerCase();
+  const wantActive = $("estado").value === "act";
+  const base = DATA.filter(p => p.active === wantActive && (!$("cat").value || p.cat === $("cat").value) &&
+    (!term || p.name.toLowerCase().includes(term) || p.code.toLowerCase().includes(term) || p.cat.toLowerCase().includes(term)) &&
+    (!state.status || status(p) === state.status));
+  renderTypeSeg(base);
+  const rows = base.filter(p => state.type === "Todos" || p.type === state.type);
+  const chips = [];
+  if (state.status) chips.push(["status", state.status === "low" ? "Stock bajo" : "Agotados"]);
+  if ($("cat").value) chips.push(["cat", $("cat").value]);
+  if (state.type !== "Todos") chips.push(["type", state.type]);
+  if (term) chips.push(["q", `“${esc($("q").value)}”`]);
+  $("subbar").innerHTML = `<span class="num">${rows.length} de ${DATA.filter(p => p.active === wantActive).length} productos</span>` + chipHtml(chips);
+  $("rows").innerHTML = rows.map(p => {
+    const s = status(p);
+    let stock;
+    if (s === "na") stock = `<span class="na">No controla stock</span>`;
+    else {
+      const pct = Math.max(4, Math.min(100, (p.stock / (p.min * 3)) * 100));
+      const lbl = { ok: ["ok", "Disponible"], low: ["low", `Bajo · mín. ${p.min}`], out: ["out", "Agotado"] }[s];
+      stock = `<div class="stock"><div class="qty"><b class="num">${fmtQty(p.stock, p.unit)}</b><span class="badge ${lbl[0]}">${lbl[1]}</span></div><div class="bar ${s}"><i style="width:${s === "out" ? 0 : pct}%"></i></div></div>`;
+    }
+    return `<tr class="${p.active ? "" : "muted-row"}">
+      <td><div class="pname">${esc(p.name)}</div><div class="code">${p.code}</div></td>
+      <td><span class="cat">${p.cat}</span></td><td><span class="type" data-t="${p.type}">${p.type}</span></td><td>${stock}</td>
+      <td class="r num">${money(p.price)}</td>
+      <td class="r"><div class="row-actions">
+        ${tracked(p) ? `<button class="btn sm" data-adjust="${p.id}">Ajustar stock</button>` : ""}
+        <button class="icon-btn" data-kardex="${p.id}" aria-label="Ver kardex" title="Ver kardex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
+        <button class="icon-btn" data-more="${p.id}" aria-label="Más acciones" title="Más acciones"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+      </div></td></tr>`;
+  }).join("") || `<tr><td colspan="6"><div class="empty">No hay productos con estos filtros.</div></td></tr>`;
+}
+function chipHtml(chips) {
+  return chips.map(([k, l]) => `<span class="filter-chip">${l}<button data-clear="${k}" aria-label="Quitar filtro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>`).join("") +
+    (chips.length > 1 ? `<button class="clear" data-clear="all">Limpiar todo</button>` : "");
+}
+
+/* ======================= KARDEX ======================= */
+const KINDS = { all: "Todos", in: "Entradas", out: "Salidas", adj: "Ajustes", rep: "Reposiciones", info: "Informativos" };
+const KIND_LBL = { in: "Entrada", out: "Salida", adj: "Ajuste", rep: "Reposición", info: "Informativo" };
+const KIND_ICON = {
+  in: '<path d="M12 19V5M5 12l7-7 7 7"/>', out: '<path d="M12 5v14M5 12l7 7 7-7"/>', adj: '<path d="M4 7h10M4 17h6M18 4v6M15 7h6M14 17h7"/>',
+  rep: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+};
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function setRange(days) {
+  const from = new Date(NOW); from.setDate(from.getDate() - days);
+  $("kFrom").value = iso(from); $("kTo").value = iso(NOW);
+  $("kRange").querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.r === days));
+}
+function renderKProd() {
+  $("kProd").innerHTML = `<option value="">Todos los productos</option>` + DATA.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
+  $("kProd").value = state.k.prod;
+}
+function kFiltered(ignoreKind) {
+  const term = $("kq").value.trim().toLowerCase();
+  const from = $("kFrom").value ? new Date($("kFrom").value + "T00:00") : null;
+  const to = $("kTo").value ? new Date($("kTo").value + "T23:59:59") : null;
+  return MOVES.filter(m => {
+    const p = DATA[m.pid];
+    return (!from || m.at >= from) && (!to || m.at <= to) &&
+      (state.k.prod === "" || m.pid === +state.k.prod) &&
+      (ignoreKind || state.k.kind === "all" || m.kind === state.k.kind) &&
+      (!term || [p.name, m.detail, m.doc || "", m.user, p.code].join(" ").toLowerCase().includes(term));
+  }).sort((a, b) => b.at - a.at);
+}
+function sumByUnit(list, sign) {
+  const acc = {};
+  list.filter(m => m.kind !== "info" && Math.sign(m.qty) === sign).forEach(m => { const u = DATA[m.pid].unit; acc[u] = (acc[u] || 0) + Math.abs(m.qty); });
+  const order = ["und", "kg", "L"];
+  const parts = order.filter(u => acc[u]).map(u => `<span><b class="num">${NF.format(Math.round(acc[u] * 1000) / 1000)}</b>${u}</span>`);
+  return parts.join("") || `<span><b class="num">0</b></span>`;
+}
+function renderKardex() {
+  const all = kFiltered(true);
+  const list = all.filter(m => state.k.kind === "all" || m.kind === state.k.kind);
+  const cost = list.filter(m => m.kind !== "info").reduce((a, m) => a + Math.abs(m.qty) * DATA[m.pid].cost, 0);
+  const sale = list.filter(m => m.kind === "out" || m.kind === "info").reduce((a, m) => a + Math.abs(m.qty) * DATA[m.pid].price, 0);
+  const prods = new Set(list.map(m => m.pid)).size;
+  $("kKpis").innerHTML = `
+    <div class="kpi static"><span class="label">Movimientos</span><span class="value num">${NF.format(list.length)}</span><span class="hint">${prods} productos · 1 sede</span></div>
+    <div class="kpi static"><span class="label">Entradas</span><div class="multi in">${sumByUnit(list, 1)}</div><span class="hint">Compras, ajustes (+) y reposiciones</span></div>
+    <div class="kpi static"><span class="label">Salidas</span><div class="multi out">${sumByUnit(list, -1)}</div><span class="hint">Ventas, consumo por receta y ajustes (−)</span></div>
+    <div class="kpi static"><span class="label">Costo movilizado</span><span class="value num">${money(cost)}</span><span class="hint">Valor de venta ${money(sale)}</span></div>`;
+
+  $("kType").innerHTML = Object.entries(KINDS).map(([k, l]) =>
+    `<button class="${k === state.k.kind ? "on" : ""}" data-k="${k}">${l}<span>${k === "all" ? all.length : all.filter(m => m.kind === k).length}</span></button>`).join("");
+
+  const chips = [];
+  if (state.k.prod !== "") chips.push(["prod", esc(DATA[state.k.prod].name)]);
+  if (state.k.kind !== "all") chips.push(["kind", KINDS[state.k.kind]]);
+  if ($("kq").value.trim()) chips.push(["kq", `“${esc($("kq").value)}”`]);
+  const rep = list.filter(m => m.kind === "rep").length;
+  $("kSubbar").innerHTML = `<span class="num">${list.length} movimientos</span><span class="dot">·</span><span>0 transferencias</span><span class="dot">·</span><span>${rep} reposiciones por anulación</span>` +
+    (state.k.prod !== "" && tracked(DATA[state.k.prod]) ? `<span class="dot">·</span><span>Stock actual <b class="num" style="color:var(--text)">${fmtQty(DATA[state.k.prod].stock, DATA[state.k.prod].unit)}</b></span>` : "") +
+    chipHtml(chips);
+
+  $("kRows").innerHTML = list.map(m => {
+    const p = DATA[m.pid], info = m.kind === "info";
+    const d = m.at;
+    const date = d.toLocaleDateString("es-PE", { day: "2-digit", month: "short" }).replace(".", "");
+    const time = d.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+    const q = `${m.qty > 0 ? "+" : "−"}${fmtQty(Math.abs(m.qty), p.unit || "und")}`;
+    const costCell = info ? `<span class="dash">—</span>` : `<div class="stack-num"><b class="num">${money(Math.abs(m.qty) * p.cost)}</b><span class="num">${money(p.cost)} c/u</span></div>`;
+    const saleCell = (m.kind === "out" && p.price) || info ? `<div class="stack-num"><b class="num">${money(Math.abs(m.qty) * p.price)}</b><span class="num">${money(p.price)} c/u</span></div>` : `<span class="dash">—</span>`;
+    const initials = m.user.split(" ").filter((_, i) => i === 0 || i === 2).map(w => w[0]).join("");
+    const shortUser = m.user.split(" ").filter((_, i) => i === 0 || i === 2).join(" ");
+    return `<tr class="${m.id === state.k.lastNew ? "new-row" : ""}">
+      <td class="when"><b>${date}</b><span class="num">${time} · #${m.id}</span></td>
+      <td><button class="plink" data-goprod="${p.id}" title="Ver en catálogo">${esc(p.name)}</button></td>
+      <td><span class="mv ${m.kind}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">${KIND_ICON[m.kind]}</svg>${KIND_LBL[m.kind]}${info ? " · sin stock propio" : ""}</span><div class="detail">${esc(m.detail.replace(" · sin stock propio", ""))}</div></td>
+      <td class="num">${m.doc || `<span class="dash">—</span>`}</td>
+      <td class="r"><span class="qtyv num ${info ? "" : m.qty > 0 ? "pos" : "neg"}">${q}</span></td>
+      <td class="r">${costCell}</td>
+      <td class="r">${saleCell}</td>
+      <td class="r num">${info ? `<span class="dash">—</span>` : `<b>${fmtQty(m.after, p.unit)}</b>`}</td>
+      <td><span class="user" title="${esc(m.user)}"><span class="avatar">${initials}</span>${esc(shortUser)}</span></td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="9"><div class="empty">No hay movimientos en este rango.</div></td></tr>`;
+}
+function openKardexFor(pid) {
+  state.k.prod = String(pid); state.k.kind = "all"; $("kq").value = ""; setRange(30); renderKProd(); setTab("kardex");
+}
+
+/* ======================= POPOVERS ======================= */
+let current = null, openPop = null;
+function place(pop, trigger) {
+  const r = trigger.getBoundingClientRect();
+  pop.removeAttribute("data-closed");
+  const h = pop.offsetHeight, w = pop.offsetWidth;
+  const below = r.bottom + 6 + h < innerHeight;
+  pop.style.top = (below ? r.bottom + 6 : r.top - 6 - h) + "px";
+  pop.style.left = Math.max(8, r.right - w) + "px";
+  pop.style.transformOrigin = (below ? "top" : "bottom") + " right";
+  openPop = pop;
+}
+function closePop() { if (openPop) { openPop.setAttribute("data-closed", ""); openPop = null; } }
+function openMenu(id, trigger) {
+  closePop(); current = DATA[id];
+  $("menu").querySelector(".phys").hidden = !tracked(current);
+  $("toggleLbl").textContent = current.active ? "Desactivar" : "Reactivar";
+  place($("menu"), trigger);
+}
+function openAdjust(id, trigger) {
+  closePop(); current = DATA[id];
+  $("adjName").textContent = current.name;
+  $("adjNow").textContent = "Stock actual: " + fmtQty(current.stock, current.unit);
+  $("adjQty").value = "1";
+  $("adjType").querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === 0));
+  updateAdjust(); place($("adjust"), trigger); $("adjQty").focus(); $("adjQty").select();
+}
+function adjDelta() {
+  const q = parseFloat($("adjQty").value.replace(",", ".")) || 0;
+  return $("adjType").querySelector(".on").dataset.v === "in" ? q : -q;
+}
+function updateAdjust() {
+  const r = current.stock + adjDelta();
+  $("adjResult").textContent = fmtQty(Math.max(0, Math.round(r * 1000) / 1000), current.unit);
+  $("adjResult").style.color = r < 0 ? "var(--danger)" : "";
+  $("adjSave").disabled = r < 0 || adjDelta() === 0;
+}
+function saveAdjust() {
+  const d = adjDelta(), p = current;
+  p.stock = Math.round((p.stock + d) * 1000) / 1000;
+  addMove({ at: new Date(NOW.getTime() + 60000), pid: p.id, kind: "adj", qty: d, after: p.stock, detail: `Ajuste de inventario (${d < 0 ? "−" : "+"}) · ${$("adjWhy").value}`, doc: null, user: USERS[1] });
+  state.k.lastNew = mvId; closePop();
+  toast(`${d > 0 ? "Entrada" : "Salida"} de ${fmtQty(Math.abs(d), p.unit)} · ${p.name}`, "Ver en kardex", () => openKardexFor(p.id));
+  renderKpis(); render();
+}
+
+let toastT;
+function toast(msg, actLabel, actFn) {
+  const t = $("toast"); $("toastMsg").textContent = msg;
+  const b = $("toastAct"); b.hidden = !actLabel; b.textContent = actLabel || ""; b.onclick = () => { t.setAttribute("data-closed", ""); actFn(); };
+  t.removeAttribute("data-closed"); clearTimeout(toastT); toastT = setTimeout(() => t.setAttribute("data-closed", ""), 4000);
+}
+
+/* ======================= EVENTOS ======================= */
+$("tabs").addEventListener("click", e => { const t = e.target.closest(".tab"); if (t) setTab(t.dataset.tab); });
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => setTab(b.dataset.go)));
+document.querySelectorAll("[data-export]").forEach(b => b.addEventListener("click", () => toast(`Exportando ${state.tab === "kardex" ? "movimientos filtrados" : "productos filtrados"} a Excel…`)));
+
+// catálogo
+$("kpis").addEventListener("click", e => { const k = e.target.closest("[data-status]"); if (!k) return;
+  state.status = state.status === k.dataset.status ? null : k.dataset.status; renderKpis(); render(); });
+$("typeSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.type = b.dataset.t; render(); } });
+["q", "cat", "sub", "estado"].forEach(id => $(id).addEventListener("input", render));
+$("subbar").addEventListener("click", e => { const b = e.target.closest("[data-clear]"); if (!b) return;
+  const k = b.dataset.clear;
+  if (k === "status" || k === "all") state.status = null;
+  if (k === "cat" || k === "all") $("cat").value = "";
+  if (k === "type" || k === "all") state.type = "Todos";
+  if (k === "q" || k === "all") $("q").value = "";
+  renderKpis(); render(); });
+$("rows").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; e.stopPropagation();
+  if (b.dataset.more) openPop === $("menu") && current?.id === +b.dataset.more ? closePop() : openMenu(+b.dataset.more, b);
+  if (b.dataset.adjust) openAdjust(+b.dataset.adjust, b);
+  if (b.dataset.kardex) openKardexFor(+b.dataset.kardex);
+});
+$("menu").addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button"); if (!b) return;
+  const a = b.dataset.act; closePop();
+  if (a === "kardex") openKardexFor(current.id);
+  else if (a === "toggle") { current.active = !current.active; toast(`${current.name} ${current.active ? "reactivado" : "desactivado"}`); renderKpis(); render(); }
+  else if (a === "delete") { if (confirm(`¿Eliminar “${current.name}”? Esta acción no se puede deshacer.`)) { current.active = false; current.deleted = true; DATA.splice(DATA.indexOf(current), 1); toast("Producto eliminado"); renderKpis(); render(); } }
+  else toast({ edit: "Editar", move: "Transferir" }[a] + " " + current.name); });
+$("adjType").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  $("adjType").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); updateAdjust(); });
+$("adjust").querySelector(".qty-row").addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (!b) return;
+  $("adjQty").value = Math.max(0, (parseFloat($("adjQty").value.replace(",", ".")) || 0) + +b.dataset.d); updateAdjust(); });
+$("adjQty").addEventListener("input", updateAdjust);
+$("adjQty").addEventListener("keydown", e => { if (e.key === "Enter" && !$("adjSave").disabled) saveAdjust(); });
+$("adjCancel").addEventListener("click", closePop);
+$("adjSave").addEventListener("click", saveAdjust);
+$("adjust").addEventListener("click", e => e.stopPropagation());
+
+// kardex
+$("kType").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.k.kind = b.dataset.k; renderKardex(); } });
+$("kRange").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { setRange(+b.dataset.r); renderKardex(); } });
+["kFrom", "kTo"].forEach(id => $(id).addEventListener("input", () => { $("kRange").querySelectorAll("button").forEach(b => b.classList.remove("on")); renderKardex(); }));
+$("kProd").addEventListener("input", () => { state.k.prod = $("kProd").value; renderKardex(); });
+$("kq").addEventListener("input", renderKardex);
+$("kSubbar").addEventListener("click", e => { const b = e.target.closest("[data-clear]"); if (!b) return;
+  const k = b.dataset.clear;
+  if (k === "prod" || k === "all") { state.k.prod = ""; $("kProd").value = ""; }
+  if (k === "kind" || k === "all") state.k.kind = "all";
+  if (k === "kq" || k === "all") $("kq").value = "";
+  renderKardex(); });
+$("kRows").addEventListener("click", e => { const b = e.target.closest("[data-goprod]"); if (!b) return;
+  const p = DATA[+b.dataset.goprod];
+  state.status = null; state.type = "Todos"; $("cat").value = ""; $("estado").value = p.active ? "act" : "des"; $("q").value = p.name;
+  setTab("catalog"); });
+$("kRefresh").addEventListener("click", () => { renderKardex(); toast("Movimientos actualizados"); });
+
+document.addEventListener("click", e => { if (openPop && !openPop.contains(e.target)) closePop(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closePop();
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); const i = state.tab === "kardex" ? $("kq") : $("q"); i.focus(); i.select(); }
+});
+document.querySelectorAll(".table-wrap").forEach(w => w.addEventListener("scroll", closePop));
+
+/* ======================= INICIO ======================= */
+renderCats(); setRange(7); renderKProd(); setTab("catalog");
+
+/* Presets para capturas: #ajuste, #bajo, #kardex, #kardex-producto */
+const h = location.hash;
+if (h === "#bajo") { state.status = "low"; renderKpis(); render(); }
+if (h === "#ajuste") {
+  document.querySelectorAll(".pop").forEach(p => p.style.transition = "none");
+  openAdjust(4, document.querySelector('[data-adjust="4"]')); $("adjQty").value = "24"; updateAdjust();
+}
+if (h === "#kardex") { document.querySelectorAll(".view").forEach(v => v.style.animation = "none"); setTab("kardex"); }
+if (h === "#kardex-producto") {
+  document.querySelectorAll(".view").forEach(v => v.style.animation = "none");
+  current = DATA[4]; $("adjQty").value = "24"; saveAdjust(); $("toast").setAttribute("data-closed", "");
+  openKardexFor(4);
+}
+</script>
+<script src="nav.js"></script>
+</body>
+</html>

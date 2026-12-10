@@ -3,10 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ventas — rediseño</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
+<title>Ventas — rediseño · Supernova</title>
 <style>
   :root {
     --bg: #f4f6fa;
@@ -27,7 +24,6 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
   body {
-    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
     font-size: 16px;
     color: var(--text);
     background: var(--bg);
@@ -92,7 +88,7 @@
   .remove:active { transform: scale(0.92); }
   @media (hover: hover) and (pointer: fine) {
     .stepper button:hover { background: var(--bg); color: var(--text); }
-    .remove:hover { background: #fef2f2; color: #dc2626; }
+    .remove:hover { background: var(--danger-soft); color: var(--danger); }
   }
   .remove svg { width: 16px; height: 16px; }
 
@@ -102,7 +98,7 @@
   .order-foot { border-top: 1px solid var(--border); padding: 16px 18px; display: grid; grid-template-columns: 1fr 300px; gap: 24px; align-items: end; background: #fafbfd; }
   .client label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
   .client input { width: 100%; max-width: 340px; height: 38px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: #fff; outline: none; }
-  .client input:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 0 0 4px rgba(37, 99, 235, 0.22); }
+  .client input:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 0 0 4px var(--focus-halo); }
   .sum { display: grid; gap: 6px; }
   .sum .row { display: flex; justify-content: space-between; color: var(--muted); font-size: 15px; }
   .sum .row.total { color: var(--text); font-size: 21px; font-weight: 700; padding-top: 8px; margin-top: 2px; border-top: 1px solid var(--border); }
@@ -117,8 +113,8 @@
   .search-box { position: relative; }
   .search-box svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); }
   .search-box input { width: 100%; height: 40px; padding: 0 56px 0 36px; border: 1px solid var(--border-strong); border-radius: 10px; outline: none; background: #fff; }
-  .search-box input:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 0 0 4px rgba(37, 99, 235, 0.22); }
-  .search-box kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: 13px/1 inherit; color: var(--muted);
+  .search-box input:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 0 0 4px var(--focus-halo); }
+  .search-box kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-family: inherit; font-size: 13px; line-height: 1; color: var(--muted);
     border: 1px solid var(--border); border-radius: 5px; padding: 3px 5px; background: var(--bg); }
   .chips { display: flex; gap: 6px; padding: 10px 14px 12px; border-bottom: 1px solid var(--border); overflow-x: auto; }
   .chip { height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); font-size: 14px; color: var(--muted); white-space: nowrap;
@@ -167,11 +163,14 @@
     .app { height: auto; min-height: 100vh; }
   }
 </style>
+
+<script src="tema.js"></script>
+<link rel="stylesheet" href="supernova.css">
 </head>
 <body>
 <div class="app">
   <nav class="rail" aria-label="Navegación">
-    <div class="logo">S</div>
+    <div class="logo"><img src="assets/supernova.png" alt="Supernova · Inicio" width="900" height="455"></div>
     <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
     <span class="ico on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 8H6"/></svg></span>
     <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/></svg></span>

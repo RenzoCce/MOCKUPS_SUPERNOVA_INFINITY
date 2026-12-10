@@ -3,10 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Configuración · Usuarios — rediseño</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
+<title>Configuración · Usuarios — rediseño · Supernova</title>
 <style>
   :root {
     --bg: #f4f6fa; --surface: #ffffff; --surface-2: #fafbfd;
@@ -21,7 +18,7 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
-  body { font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 16px; color: var(--text);
+  body { font-size: 16px; color: var(--text);
     background: var(--bg); overflow: hidden; -webkit-font-smoothing: antialiased; }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
   input, select { font: inherit; color: inherit; }
@@ -37,8 +34,8 @@
   .rail .ico.on { background: var(--primary-soft); color: var(--primary); }
   .rail .grow { flex: 1; }
   .rail svg { width: 18px; height: 18px; }
-  .main { display: flex; flex-direction: column; min-height: 0; padding: 16px 20px 20px; gap: 16px; }
-  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; animation: enter 180ms var(--ease-out); }
+  .main { display: flex; flex-direction: column; min-height: 0; padding: var(--space-page-y) var(--space-page-x) var(--space-page-x); gap: var(--space-block); }
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-block); animation: enter 180ms var(--ease-out); }
   @keyframes enter { from { opacity: 0; transform: translateY(4px); } }
   @media (prefers-reduced-motion: reduce) { .view { animation: none; } }
 
@@ -59,10 +56,6 @@
   .btn.sm { height: 30px; padding: 0 10px; font-size: 15px; border-radius: 8px; }
   .btn.ghost { border-color: transparent; }
   @media (hover: hover) and (pointer: fine) { .btn:not(.primary):hover { background: var(--bg); } }
-  .theme { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); font-size: 15px; color: var(--muted); }
-  .theme i { width: 12px; height: 12px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--primary-soft); }
-  .theme b { color: var(--text); font-weight: 500; }
-  .vsep { width: 1px; height: 24px; background: var(--border); margin: 0 4px; }
 
   /* Pestañas */
   .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-top: -4px; }
@@ -83,7 +76,7 @@
   .search kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
   .select { height: 36px; border: 1px solid var(--border-strong); border-radius: 9px; outline: none; font-size: 15px; padding: 0 30px 0 10px; appearance: none; max-width: 230px;
     background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2364748b' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center; }
-  .search input:focus, .select:focus, .field input:focus, .field select:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 0 0 4px rgba(37, 99, 235, 0.22); }
+  .search input:focus, .select:focus, .field input:focus, .field select:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 0 0 4px var(--focus-halo); }
   .toolbar .spacer { flex: 1; }
 
   .seg { display: inline-grid; grid-auto-flow: column; padding: 3px; gap: 2px; background: var(--bg); border-radius: 9px; border: 1px solid var(--border); }
@@ -143,7 +136,7 @@
   .menu button svg { width: 15px; height: 15px; color: var(--muted); }
   .menu button.danger, .menu button.danger svg { color: var(--danger); }
   .menu hr { border: 0; height: 1px; background: var(--border); margin: 4px 0; }
-  @media (hover: hover) and (pointer: fine) { .menu button:hover { background: var(--bg); } .menu button.danger:hover { background: var(--danger-soft); color: #b91c1c; } }
+  @media (hover: hover) and (pointer: fine) { .menu button:hover { background: var(--bg); } .menu button.danger:hover { background: var(--danger-soft); color: var(--danger); } }
   .act { width: 348px; padding: 16px; display: grid; gap: 14px; }
   .act .head { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
   .act .head .av { width: 32px; height: 32px; font-size: 14px; }
@@ -163,7 +156,7 @@
   .okhead > i { width: 32px; height: 32px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); display: grid; place-items: center; flex: none; }
   .okhead > i svg { width: 16px; height: 16px; }
   .pwbox { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 52px; padding: 0 8px 0 16px; border: 1px dashed var(--border-strong); border-radius: 10px; background: var(--surface-2); }
-  .pwbox span { font-family: Consolas, "Cascadia Mono", monospace; font-size: 24px; font-weight: 600; letter-spacing: .08em; }
+  .pwbox span { font-size: 24px; font-weight: 600; letter-spacing: .08em; }
   .pwbox .btn.copied { color: var(--ok); border-color: var(--ok); }
   .warnbox { display: flex; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--danger-soft); color: #991b1b; font-size: 14px; line-height: 1.45; }
   .warnbox svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
@@ -177,9 +170,9 @@
   .toast[data-closed] { opacity: 0; transform: translateY(8px); pointer-events: none; }
 
   /* ---------- Formulario ---------- */
-  .form-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; }
+  .form-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--space-block); }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-  .side { padding: 20px; display: flex; flex-direction: column; gap: 16px; align-self: start; }
+  .side { padding: 20px; display: flex; flex-direction: column; gap: var(--space-block); align-self: start; }
   .side .big { width: 96px; height: 96px; border-radius: 50%; font-size: 36px; font-weight: 600; display: grid; place-items: center; margin: 4px auto 0; position: relative; }
   .side .cam { position: absolute; right: -2px; bottom: -2px; width: 32px; height: 32px; border-radius: 50%; background: #fff; border: 1px solid var(--border-strong); display: grid; place-items: center; color: var(--muted); transition: transform 120ms var(--ease-out); }
   .side .cam:active { transform: scale(0.92); }
@@ -190,8 +183,8 @@
   .side .name span { font-size: 15px; color: var(--muted); word-break: break-all; }
   .side .name .ph { color: var(--faint); font-weight: 400; }
   .facts { border-top: 1px solid var(--border); padding-top: 14px; display: grid; gap: 10px; }
-  .facts div { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 15px; }
-  .facts dt { color: var(--muted); }
+  .facts div { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 15px; min-width: 0; }
+  .facts dt { color: var(--muted); flex: none; }
   .facts dd { text-align: right; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .facts .ph { color: var(--faint); font-weight: 400; }
   .check { border-top: 1px solid var(--border); padding-top: 14px; display: grid; gap: 8px; }
@@ -203,12 +196,18 @@
   .check li.ok i { background: var(--ok); border-color: var(--ok); }
   .check li.ok i::after { content: ""; width: 7px; height: 4px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
 
-  .form-col { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-  .form-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 4px 24px 8px; }
-  .section { padding: 16px 0 18px; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; }
-  .section:last-child { border-bottom: 0; }
-  .section header h3 { font-size: 17px; font-weight: 600; }
-  .section header p { font-size: 15px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+  /* Editar usuario: un bloque por tema, cada uno en su tarjeta */
+  .form-col { min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  .form-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-block); align-content: start; padding: 1px; }
+  .fcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-card); display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .fcard.wide { grid-column: 1 / -1; }
+  .fcard-head { display: flex; align-items: flex-start; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .fcard-head .tile { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--primary-soft); color: var(--primary); }
+  .fcard-head .tile svg { width: 18px; height: 18px; }
+  .fcard-head h3 { font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .fcard-head p { font-size: 15px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+  .fcard .toggle:first-child { margin-top: 0; }
+  @media (max-width: 1280px) { .form-scroll { grid-template-columns: minmax(0, 1fr); } }
   .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
   .fields .full { grid-column: 1 / -1; }
   .field label { display: flex; align-items: baseline; gap: 4px; font-size: 15px; font-weight: 500; margin-bottom: 6px; }
@@ -225,7 +224,7 @@
   .with-btn input { flex: 1; min-width: 0; }
   .with-btn .btn { height: 38px; }
   .pw { position: relative; flex: 1; }
-  .pw input { font-family: Consolas, "Cascadia Mono", monospace; letter-spacing: .04em; padding-right: 40px; }
+  .pw input { letter-spacing: .04em; padding-right: 40px; }
   .pw .icon-btn { position: absolute; right: 4px; top: 4px; }
   .suggest { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; color: var(--muted); }
   .suggest button { height: 24px; padding: 0 9px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-weight: 500; transition: transform 120ms var(--ease-out); }
@@ -243,7 +242,7 @@
   .role-hint { margin-top: 8px; padding: 10px 12px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); font-size: 14px; color: var(--muted); line-height: 1.5; }
   .role-hint b { color: var(--text); font-weight: 500; }
 
-  .form-foot { display: flex; align-items: center; gap: 12px; padding: 12px 24px; border-top: 1px solid var(--border); background: var(--surface-2); border-radius: 0 0 var(--radius) var(--radius); }
+  .form-foot { display: flex; align-items: center; gap: 12px; padding: 12px var(--space-card); border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); }
   .form-foot .missing { font-size: 15px; color: var(--muted); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .form-foot .missing b { color: var(--warn); font-weight: 500; }
   .form-foot .missing.ready { color: var(--ok); }
@@ -271,12 +270,20 @@
     body { overflow: auto; }
     .app { height: auto; min-height: 100vh; }
   }
+  /* Ícono de Excel en los botones de exportar */
+  .xls rect { fill: #1d6f42; }
+  .xls path { stroke: #fff; }
+  :root[data-mode="oscuro"] .xls rect { fill: #7fd3a1; }
+  :root[data-mode="oscuro"] .xls path { stroke: #10261a; }
 </style>
+
+<script src="tema.js"></script>
+<link rel="stylesheet" href="supernova.css">
 </head>
 <body>
 <div class="app">
   <nav class="rail" aria-label="Navegación">
-    <div class="logo">S</div>
+    <div class="logo"><img src="assets/supernova.png" alt="Supernova · Inicio" width="900" height="455"></div>
     <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
     <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 8H6"/></svg></span>
     <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg></span>
@@ -291,13 +298,11 @@
     <!-- Encabezado: lista -->
     <header class="topbar" id="headList">
       <div>
-        <h1>Configuración</h1>
+        <h1>Configuracion</h1>
         <p>Cuentas de acceso, roles y sedes del sistema</p>
       </div>
       <div class="actions">
-        <span class="theme" title="Color de la interfaz"><i></i>Tema <b>Azul</b></span>
-        <span class="vsep"></span>
-        <button class="btn" id="exportBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>Exportar</button>
+        <button class="btn" id="exportBtn"><svg class="xls" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="4"/><path d="M8.2 7.8l7.6 8.4M15.8 7.8l-7.6 8.4" fill="none" stroke-width="2.3" stroke-linecap="round"/></svg>Exportar Excel</button>
         <button class="btn primary" id="newBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>Nuevo usuario</button>
       </div>
     </header>
@@ -307,9 +312,6 @@
       <div>
         <div class="crumb"><button id="backCrumb">Usuarios</button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg><span id="crumbNow">Nuevo usuario</span></div>
         <h1 id="formTitle">Nuevo usuario</h1>
-      </div>
-      <div class="actions">
-        <span class="theme"><i></i>Tema <b>Azul</b></span>
       </div>
     </header>
 
@@ -369,10 +371,10 @@
           </div>
         </aside>
 
-        <section class="card form-col">
+        <section class="form-col" aria-label="Datos del usuario">
           <div class="form-scroll" id="formScroll">
-            <div class="section">
-              <header><h3>Datos personales</h3><p>Escribe el DNI y pulsa Consultar para completar nombres y apellidos.</p></header>
+            <article class="fcard wide">
+              <header class="fcard-head"><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><div><h3>Datos personales</h3><p>Escribe el DNI y pulsa Consultar para completar nombres y apellidos.</p></div></header>
               <div class="fields">
                 <div class="field">
                   <label for="dni">DNI / Documento <em>*</em></label>
@@ -399,30 +401,10 @@
                   <input id="dir" placeholder="Calle, número, distrito">
                 </div>
               </div>
-            </div>
+            </article>
 
-            <div class="section">
-              <header><h3>Puesto</h3><p>Dónde trabaja y qué puede hacer dentro del sistema.</p></header>
-              <div class="fields">
-                <div class="field">
-                  <label for="cargo">Cargo <em>*</em></label>
-                  <input id="cargo" placeholder="Ej. Cajero, Jefe de tienda" list="cargos">
-                  <datalist id="cargos"></datalist>
-                </div>
-                <div class="field">
-                  <label for="sede">Sede asignada <em>*</em></label>
-                  <select id="sede" required></select>
-                </div>
-                <div class="field full">
-                  <label for="rol">Rol de sistema <em>*</em></label>
-                  <select id="rol" required></select>
-                  <div class="role-hint" id="roleHint"></div>
-                </div>
-              </div>
-            </div>
-
-            <div class="section">
-              <header><h3>Acceso</h3><p>Con estos datos inicia sesión. La contraseña temporal se cambia en el primer ingreso.</p></header>
+            <article class="fcard wide">
+              <header class="fcard-head"><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span><div><h3>Datos de acceso / cuenta</h3><p>Con estos datos inicia sesión. La contraseña temporal se cambia en el primer ingreso.</p></div></header>
               <div class="fields">
                 <div class="field full">
                   <label for="mail">Correo corporativo <em>*</em></label>
@@ -449,7 +431,33 @@
                   </div>
                   <div class="help">Se genera una temporal y se pide cambiarla al ingresar.</div>
                 </div>
+              </div>
+            </article>
+
+            <article class="fcard">
+              <header class="fcard-head"><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><div><h3>Rol y permisos</h3><p>Dónde trabaja y qué puede hacer dentro del sistema.</p></div></header>
+              <div class="fields">
                 <div class="field">
+                  <label for="cargo">Cargo <em>*</em></label>
+                  <input id="cargo" placeholder="Ej. Cajero, Jefe de tienda" list="cargos">
+                  <datalist id="cargos"></datalist>
+                </div>
+                <div class="field">
+                  <label for="sede">Sede asignada <em>*</em></label>
+                  <select id="sede" required></select>
+                </div>
+                <div class="field full">
+                  <label for="rol">Rol de sistema <em>*</em></label>
+                  <select id="rol" required></select>
+                  <div class="role-hint" id="roleHint"></div>
+                </div>
+              </div>
+            </article>
+
+            <article class="fcard">
+              <header class="fcard-head"><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><div><h3>Estado y configuración</h3><p>Si puede ingresar y cómo se le avisa de su cuenta.</p></div></header>
+              <div class="fields">
+                <div class="field full">
                   <label>Estado</label>
                   <div class="seg state" id="stateForm">
                     <button data-v="1" class="on"><i></i>Activo</button>
@@ -457,8 +465,12 @@
                   </div>
                   <div class="help" id="stateHelp">Puede iniciar sesión.</div>
                 </div>
+                <div class="field full">
+                  <label class="toggle"><input type="checkbox" id="notifyMail" checked><span>Enviar los datos de acceso a su correo al guardar</span></label>
+                  <div class="help">Solo en esta maqueta: no se envía ningún correo.</div>
+                </div>
               </div>
-            </div>
+            </article>
           </div>
           <div class="form-foot">
             <span class="missing" id="missing"></span>
@@ -492,15 +504,15 @@
 
 <script>
   const ROLES = {
-    superadmin: { name: "Superadmin", color: "#7c3aed", hint: "<b>Acceso total.</b> Configuración, usuarios, todas las sedes y reportes financieros." },
-    socio:      { name: "Socio director", color: "#2563eb", hint: "<b>Todas las sedes en lectura</b>, reportes y cierres de caja. No modifica configuración." },
-    jefeunidad: { name: "Jefe de unidad", color: "#0891b2", hint: "<b>Su unidad completa:</b> ventas, inventario, caja y personal de sus sedes." },
-    jefetienda: { name: "Jefe de tienda", color: "#0d9488", hint: "<b>Su sede:</b> ventas, inventario, ajustes de stock, apertura y cierre de caja." },
-    tesoreria:  { name: "Analista de tesorería", color: "#ca8a04", hint: "<b>Caja y finanzas:</b> cierres, egresos, conciliaciones y reportes de cobro." },
-    eventos:    { name: "Asistente de eventos", color: "#db2777", hint: "<b>Reservas y salones</b> de su sede, y ventas de paquetes de eventos." },
+    superadmin: { name: "Superadmin", color: "#47388b", hint: "<b>Acceso total.</b> Configuración, usuarios, todas las sedes y reportes financieros." },
+    socio:      { name: "Socio director", color: "#583b8e", hint: "<b>Todas las sedes en lectura</b>, reportes y cierres de caja. No modifica configuración." },
+    jefeunidad: { name: "Jefe de unidad", color: "#da2a83", hint: "<b>Su unidad completa:</b> ventas, inventario, caja y personal de sus sedes." },
+    jefetienda: { name: "Jefe de tienda", color: "#8b80bd", hint: "<b>Su sede:</b> ventas, inventario, ajustes de stock, apertura y cierre de caja." },
+    tesoreria:  { name: "Analista de tesorería", color: "#e98bb9", hint: "<b>Caja y finanzas:</b> cierres, egresos, conciliaciones y reportes de cobro." },
+    eventos:    { name: "Asistente de eventos", color: "#26232f", hint: "<b>Reservas y salones</b> de su sede, y ventas de paquetes de eventos." },
     cajero:     { name: "Cajero", color: "#64748b", hint: "<b>Solo ventas y cobros</b> en su sede. No ve costos ni modifica stock." },
   };
-  const SEDES = ["Puruchuco", "Plaza Norte"];
+  const SEDES = ["Primavera", "La Molina"];
   // [nombres, apellidos, correo, cargo, sede, rol, activo, último ingreso]
   const USERS = [
     ["ALEXANDER", "ARELLANO SANCHEZ", "aarellano@gruposp.pe", "Project Development Manager", 0, "superadmin", 1, "Hoy, 18:12"],
@@ -527,7 +539,7 @@
   const title = s => String(s).trim().split(/\s+/).map((w, i) => KEEP.has(w) ? w : (i && LOWER.has(w.toLowerCase())) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
   const full = u => title(`${u.nom} ${u.ape}`);
   const initials = (n, a) => ((n || "").trim()[0] || "") + ((a || "").trim()[0] || "");
-  const PALS = [["#eef3fe", "#2563eb"], ["#ecfdf3", "#15803d"], ["#fff7ed", "#c2410c"], ["#f5f3ff", "#7c3aed"], ["#fdf2f8", "#be185d"], ["#ecfeff", "#0e7490"]];
+  const PALS = [["var(--sn-primary-soft)", "var(--sn-primary-ink)"], ["var(--theme-bg)", "var(--sn-primary-ink)"], ["var(--sn-accent-soft)", "var(--sn-accent-ink)"], ["var(--surface-3)", "var(--text)"], ["var(--sn-primary)", "#fff"], ["var(--sn-primary-ink)", "#fff"]];
   const pal = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALS[h % PALS.length]; };
   const avatar = (n, a, cls = "av") => { const [bg, fg] = pal((n + a).toUpperCase()); return `<span class="${cls}" style="background:${bg};color:${fg}">${esc(initials(n, a).toUpperCase())}</span>`; };
   const rolePill = k => `<span class="role"><i style="background:${ROLES[k].color}"></i>${ROLES[k].name}</span>`;

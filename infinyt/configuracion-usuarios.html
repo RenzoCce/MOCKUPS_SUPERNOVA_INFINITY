@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuración · Usuarios — rediseño · Infinity</title>
+
+
+
+<style>
+  :root {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-size: 16px; color: var(--text);
+    background: var(--bg); overflow: hidden; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  input, select { font: inherit; color: inherit; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+  kbd { font-family: inherit; font-size: 13px; line-height: 1; color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 3px 5px; background: var(--bg); }
+
+  /* ---------- Shell ---------- */
+  .app { display: grid; grid-template-columns: 64px 1fr; height: 100vh; }
+  .rail { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; }
+  .rail .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--action); color: #fff; display: grid; place-items: center; font-weight: 700; margin-bottom: 14px; }
+  .rail .ico { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); }
+  .rail .ico.on { background: var(--primary-soft); color: var(--primary); }
+  .rail .grow { flex: 1; }
+  .rail svg { width: 18px; height: 18px; }
+  .main { display: flex; flex-direction: column; min-height: 0; padding: var(--space-page-y) var(--space-page-x) var(--space-page-x); gap: var(--space-block); }
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-block); animation: enter 180ms var(--ease-out); }
+  @keyframes enter { from { opacity: 0; transform: translateY(4px); } }
+  @media (prefers-reduced-motion: reduce) { .view { animation: none; } }
+
+  /* ---------- Encabezado ---------- */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; }
+  .topbar h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+  .topbar p { color: var(--muted); font-size: 15px; margin-top: 2px; }
+  .crumb { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--muted); margin-bottom: 2px; }
+  .crumb button { color: var(--muted); font-weight: 500; }
+  .crumb svg { width: 14px; height: 14px; }
+  @media (hover: hover) and (pointer: fine) { .crumb button:hover { color: var(--primary); } }
+  .actions { display: flex; gap: 8px; align-items: center; }
+  .btn { height: 36px; padding: 0 14px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-weight: 500; border: 1px solid var(--border-strong); background: var(--surface); white-space: nowrap; transition: transform 160ms var(--ease-out); }
+  .btn svg { width: 16px; height: 16px; }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary { background: var(--action); border-color: var(--primary); color: #fff; }
+  .btn.sm { height: 30px; padding: 0 10px; font-size: 15px; border-radius: 8px; }
+  .btn.ghost { border-color: transparent; }
+  @media (hover: hover) and (pointer: fine) { .btn:not(.primary):hover { background: var(--bg); } }
+
+  /* Pestañas */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-top: -4px; }
+  .tab { height: 38px; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px; font-weight: 500; color: var(--muted);
+    border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab svg { width: 16px; height: 16px; }
+  .tab .count { font-size: 13px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--bg); color: var(--muted); }
+  .tab.on { color: var(--text); border-bottom-color: var(--primary); }
+  .tab.on .count { background: var(--primary-soft); color: var(--primary); }
+  @media (hover: hover) and (pointer: fine) { .tab:not(.on):hover { color: var(--text); } }
+
+  /* ---------- Panel / tabla ---------- */
+  .panel { flex: 1; min-height: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; }
+  .toolbar { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .search { position: relative; flex: 1 1 240px; max-width: 360px; }
+  .search > svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--muted); }
+  .search input { width: 100%; height: 36px; padding: 0 52px 0 32px; border: 1px solid var(--border-strong); border-radius: 9px; outline: none; font-size: 15px; }
+  .search kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+  .select { height: 36px; border: 1px solid var(--border-strong); border-radius: 9px; outline: none; font-size: 15px; padding: 0 30px 0 10px; appearance: none; max-width: 230px;
+    background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2364748b' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center; }
+  .search input:focus, .select:focus, .field input:focus, .field select:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 0 0 4px var(--focus-halo); }
+  .toolbar .spacer { flex: 1; }
+
+  .seg { display: inline-grid; grid-auto-flow: column; padding: 3px; gap: 2px; background: var(--bg); border-radius: 9px; border: 1px solid var(--border); }
+  .seg button { height: 28px; padding: 0 10px; border-radius: 7px; font-size: 15px; font-weight: 500; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: transform 120ms var(--ease-out); }
+  .seg button:active { transform: scale(0.97); }
+  .seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(15,23,42,.08), 0 0 0 1px var(--border); }
+  .seg button span { font-size: 13px; color: var(--faint); }
+
+  .table-wrap { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); text-align: left; font-size: 14px; font-weight: 500; color: var(--muted);
+    padding: 10px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tbody td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tbody tr { cursor: pointer; }
+  tbody tr:last-child td { border-bottom: 0; }
+  @media (hover: hover) and (pointer: fine) { tbody tr:hover td { background: var(--surface-2); } }
+  th.r, td.r { text-align: right; }
+  .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 600; flex: none; }
+  .who b { font-weight: 500; display: block; line-height: 1.3; }
+  .who span { font-size: 14px; color: var(--muted); }
+  .you { font-size: 13px; font-weight: 600; color: var(--primary); background: var(--primary-soft); padding: 1px 6px; border-radius: 999px; margin-left: 6px; vertical-align: 1px; }
+  .cell2 b { font-weight: 400; display: block; line-height: 1.3; }
+  .cell2 span { font-size: 14px; color: var(--muted); }
+  .sede { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 15px; white-space: nowrap; }
+  .sede svg { width: 14px; height: 14px; color: var(--faint); }
+  .role { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500; padding: 3px 9px 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); white-space: nowrap; }
+  .role i { width: 7px; height: 7px; border-radius: 50%; }
+  .status { display: inline-flex; align-items: center; gap: 7px; font-size: 15px; white-space: nowrap; }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .status.off { color: var(--muted); }
+  .status.off i { background: var(--faint); box-shadow: 0 0 0 3px var(--bg); }
+  .seen { font-size: 15px; color: var(--muted); white-space: nowrap; }
+  .row-actions { display: inline-flex; gap: 4px; justify-content: flex-end; align-items: center; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); transition: transform 120ms var(--ease-out); }
+  .icon-btn svg { width: 16px; height: 16px; }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn.on { background: var(--bg); color: var(--text); }
+  @media (hover: hover) and (pointer: fine) { .icon-btn:hover { background: var(--bg); color: var(--text); } }
+  .muted-row td > * { opacity: .6; }
+  .muted-row td.r > * { opacity: 1; }
+  .new-row td { background: var(--warn-soft); }
+  .empty { padding: 48px; text-align: center; color: var(--muted); }
+
+  .foot { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 15px; color: var(--muted); }
+  .pager { display: flex; align-items: center; gap: 6px; }
+  .pager .btn[disabled] { opacity: .45; pointer-events: none; }
+
+  /* ---------- Popovers ---------- */
+  .pop { position: fixed; z-index: 10; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: 0 10px 30px -10px rgba(15,23,42,.25), 0 2px 6px rgba(15,23,42,.06);
+    transform-origin: top right; transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
+  .pop[data-closed] { opacity: 0; transform: scale(0.96); pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .pop { transition: opacity 120ms ease; } .pop[data-closed] { transform: none; } }
+  .menu { width: 230px; padding: 4px; }
+  .menu button { width: 100%; height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 6px; font-size: 15px; text-align: left; }
+  .menu button svg { width: 15px; height: 15px; color: var(--muted); }
+  .menu button.danger, .menu button.danger svg { color: var(--danger); }
+  .menu hr { border: 0; height: 1px; background: var(--border); margin: 4px 0; }
+  @media (hover: hover) and (pointer: fine) { .menu button:hover { background: var(--bg); } .menu button.danger:hover { background: var(--danger-soft); color: var(--danger); } }
+  .act { width: 348px; padding: 16px; display: grid; gap: 14px; }
+  .act .head { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .act .head .av { width: 32px; height: 32px; font-size: 14px; }
+  .act .head b { display: block; font-weight: 500; font-size: 15px; line-height: 1.3; }
+  .act .head span { font-size: 14px; color: var(--muted); }
+  .act h4 { font-size: 17px; font-weight: 600; }
+  .act p { font-size: 15px; color: var(--muted); line-height: 1.5; margin-top: 4px; }
+  .act .opts { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+  .act .opts .toggle { margin-top: 0; }
+  .act .row { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+  .act .row .left { margin-right: auto; }
+  .act .field label { font-size: 14px; }
+  .act .field select { height: 36px; }
+  .act .role-hint { margin-top: 0; }
+  .act .note { font-size: 14px; margin-top: 0; }
+  .okhead { display: flex; gap: 12px; align-items: flex-start; }
+  .okhead > i { width: 32px; height: 32px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); display: grid; place-items: center; flex: none; }
+  .okhead > i svg { width: 16px; height: 16px; }
+  .pwbox { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 52px; padding: 0 8px 0 16px; border: 1px dashed var(--border-strong); border-radius: 10px; background: var(--surface-2); }
+  .pwbox span { font-size: 24px; font-weight: 600; letter-spacing: .08em; }
+  .pwbox .btn.copied { color: var(--ok); border-color: var(--ok); }
+  .warnbox { display: flex; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--danger-soft); color: var(--danger); font-size: 14px; line-height: 1.45; }
+  .warnbox svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+  .btn.warn { background: #86531c; border-color: #86531c; color: #fff; }
+  .btn.danger { background: var(--action); border-color: var(--action); color: #fff; }
+
+  .toast { position: fixed; right: 20px; bottom: 20px; background: var(--toast-bg); color: #fff; padding: 8px 8px 8px 14px; border-radius: 10px; font-size: 15px;
+    display: flex; align-items: center; gap: 12px; min-height: 40px; z-index: 20;
+    box-shadow: 0 10px 30px -10px rgba(15,23,42,.4); transition: opacity 200ms ease, transform 200ms var(--ease-out); }
+  .toast button { color: #ffaaa2; font-weight: 600; padding: 4px 8px; border-radius: 6px; }
+  .toast[data-closed] { opacity: 0; transform: translateY(8px); pointer-events: none; }
+
+  /* ---------- Formulario ---------- */
+  .form-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--space-block); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .side { padding: 20px; display: flex; flex-direction: column; gap: var(--space-block); align-self: start; }
+  .side .big { width: 96px; height: 96px; border-radius: 50%; font-size: 36px; font-weight: 600; display: grid; place-items: center; margin: 4px auto 0; position: relative; }
+  .side .cam { position: absolute; right: -2px; bottom: -2px; width: 32px; height: 32px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border-strong); display: grid; place-items: center; color: var(--muted); transition: transform 120ms var(--ease-out); }
+  .side .cam:active { transform: scale(0.92); }
+  .side .cam svg { width: 15px; height: 15px; }
+  .side .hint { text-align: center; font-size: 14px; color: var(--faint); margin-top: -6px; }
+  .side .name { text-align: center; }
+  .side .name b { display: block; font-size: 18px; font-weight: 600; line-height: 1.3; }
+  .side .name span { font-size: 15px; color: var(--muted); word-break: break-all; }
+  .side .name .ph { color: var(--faint); font-weight: 400; }
+  .facts { border-top: 1px solid var(--border); padding-top: 14px; display: grid; gap: 10px; }
+  .facts div { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 15px; min-width: 0; }
+  .facts dt { color: var(--muted); flex: none; }
+  .facts dd { text-align: right; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .facts .ph { color: var(--faint); font-weight: 400; }
+  .check { border-top: 1px solid var(--border); padding-top: 14px; display: grid; gap: 8px; }
+  .check ul { display: grid; gap: 9px; }
+  .check h5 { font-size: 14px; font-weight: 500; color: var(--muted); }
+  .check li { list-style: none; display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--muted); }
+  .check li i { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--border-strong); display: grid; place-items: center; flex: none; }
+  .check li.ok { color: var(--text); }
+  .check li.ok i { background: var(--ok); border-color: var(--ok); }
+  .check li.ok i::after { content: ""; width: 7px; height: 4px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+
+  /* Editar usuario: un bloque por tema, cada uno en su tarjeta */
+  .form-col { min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  .form-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-block); align-content: start; padding: 1px; }
+  .fcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-card); display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .fcard.wide { grid-column: 1 / -1; }
+  .fcard-head { display: flex; align-items: flex-start; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .fcard-head .tile { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--primary-soft); color: var(--primary); }
+  .fcard-head .tile svg { width: 18px; height: 18px; }
+  .fcard-head h3 { font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .fcard-head p { font-size: 15px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+  .fcard .toggle:first-child { margin-top: 0; }
+  @media (max-width: 1280px) { .form-scroll { grid-template-columns: minmax(0, 1fr); } }
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  .fields .full { grid-column: 1 / -1; }
+  .field label { display: flex; align-items: baseline; gap: 4px; font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+  .field label em { color: var(--danger); font-style: normal; }
+  .field label small { margin-left: auto; font-weight: 400; color: var(--faint); font-size: 14px; }
+  .field input, .field select { width: 100%; height: 38px; padding: 0 11px; border: 1px solid var(--border-strong); border-radius: 9px; outline: none; background: var(--surface); }
+  .field input::placeholder { color: var(--faint); }
+  .field select { appearance: none; padding-right: 30px;
+    background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2364748b' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; }
+  .field select:invalid { color: var(--faint); }
+  .field .help { font-size: 14px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+  .field .help.okc { color: var(--ok); }
+  .with-btn { display: flex; gap: 8px; }
+  .with-btn input { flex: 1; min-width: 0; }
+  .with-btn .btn { height: 38px; }
+  .pw { position: relative; flex: 1; }
+  .pw input { letter-spacing: .04em; padding-right: 40px; }
+  .pw .icon-btn { position: absolute; right: 4px; top: 4px; }
+  .suggest { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; color: var(--muted); }
+  .suggest button { height: 24px; padding: 0 9px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-weight: 500; transition: transform 120ms var(--ease-out); }
+  .suggest button:active { transform: scale(0.96); }
+  .toggle { display: flex; align-items: center; gap: 10px; font-size: 15px; margin-top: 10px; cursor: pointer; }
+  .toggle input { appearance: none; width: 32px; height: 18px; border-radius: 999px; background: var(--border-strong); position: relative; cursor: pointer; transition: background-color 150ms ease; flex: none; margin: 0; padding: 0; border: 0; }
+  .toggle input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform 150ms var(--ease-out); }
+  .toggle input:checked { background: var(--action); }
+  .toggle input:checked::after { transform: translateX(14px); }
+  .toggle span small { display: block; color: var(--muted); font-size: 14px; }
+  .seg.state { display: grid; grid-template-columns: 1fr 1fr; }
+  .seg.state button { height: 32px; }
+  .seg.state i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+  .seg.state button[data-v="1"] i { background: var(--ok); }
+  .role-hint { margin-top: 8px; padding: 10px 12px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); font-size: 14px; color: var(--muted); line-height: 1.5; }
+  .role-hint b { color: var(--text); font-weight: 500; }
+
+  .form-foot { display: flex; align-items: center; gap: 12px; padding: 12px var(--space-card); border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); }
+  .form-foot .missing { font-size: 15px; color: var(--muted); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .form-foot .missing b { color: var(--warn); font-weight: 500; }
+  .form-foot .missing.ready { color: var(--ok); }
+  .btn.primary[aria-disabled="true"] { opacity: .5; }
+
+  .placeholder { flex: 1; display: grid; place-content: center; text-align: center; gap: 6px; color: var(--muted); }
+  .placeholder strong { color: var(--text); font-size: 17px; }
+  .shake { animation: shake 260ms var(--ease-out); }
+  @keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+  @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+
+  /* Foco visible (teclado): anillo sólido, contraste ≥ 3:1 */
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  /* Pantallas táctiles de caja: objetivos de 44px */
+  @media (pointer: coarse) {
+    .icon-btn, .remove { width: 44px; height: 44px; }
+    .stepper { height: 44px; }
+    .stepper button { width: 44px; }
+  }
+
+  /* Tablet: la página se desplaza en vez de recortar el contenido */
+  @media (max-width: 900px) {
+    html, body { height: auto; }
+    body { overflow: auto; }
+    .app { height: auto; min-height: 100vh; }
+  }
+  /* Ícono de Excel en los botones de exportar */
+  .xls rect { fill: #1d6f42; }
+  .xls path { stroke: #fff; }
+  :root[data-mode="oscuro"] .xls rect { fill: #7fd3a1; }
+  :root[data-mode="oscuro"] .xls path { stroke: #10261a; }
+</style>
+<script src="modo.js"></script>
+<link rel="stylesheet" href="infinity.css">
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="Navegación">
+    <div class="logo"><img src="assets/infinity.png" alt="Infinity · Inicio" width="44" height="44"></div>
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 8H6"/></svg></span>
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg></span>
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/></svg></span>
+    <span class="ico on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+    <span class="grow"></span>
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></span>
+  </nav>
+
+  <main class="main">
+    <!-- Encabezado: lista -->
+    <header class="topbar" id="headList">
+      <div>
+        <h1>Configuracion</h1>
+        <p>Cuentas de acceso, roles y sedes del sistema</p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="exportBtn"><svg class="xls" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="4"/><path d="M8.2 7.8l7.6 8.4M15.8 7.8l-7.6 8.4" fill="none" stroke-width="2.3" stroke-linecap="round"/></svg>Exportar Excel</button>
+        <button class="btn primary" id="newBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>Nuevo usuario</button>
+      </div>
+    </header>
+
+    <!-- Encabezado: formulario -->
+    <header class="topbar" id="headForm" hidden>
+      <div>
+        <div class="crumb"><button id="backCrumb">Usuarios</button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg><span id="crumbNow">Nuevo usuario</span></div>
+        <h1 id="formTitle">Nuevo usuario</h1>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs" aria-label="Secciones">
+      <button class="tab on" data-tab="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 9M22 21a7 7 0 0 0-4-6.3"/></svg>Usuarios <span class="count" id="tabCount"></span></button>
+      <button class="tab" data-tab="sedes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg>Sedes y salones</button>
+    </nav>
+
+    <!-- ================= LISTA ================= -->
+    <div class="view" id="viewList">
+      <section class="panel" aria-label="Usuarios">
+        <div class="toolbar">
+          <label class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="q" type="search" aria-label="Buscar usuarios" placeholder="Buscar por nombre, correo o cargo" autocomplete="off"><kbd>Ctrl K</kbd>
+          </label>
+          <div class="seg" id="stateSeg"></div>
+          <span class="spacer"></span>
+          <select class="select" id="fRole" aria-label="Filtrar por rol"></select>
+          <select class="select" id="fSede" aria-label="Filtrar por sede"></select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Usuario</th><th>Cargo</th><th>Sede</th><th>Rol</th><th>Estado</th><th>Último ingreso</th><th class="r"></th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="foot">
+          <span id="range"></span>
+          <div class="pager">
+            <button class="btn sm" id="prev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 6-6 6 6 6"/></svg>Anterior</button>
+            <span id="pageLbl" style="padding:0 6px"></span>
+            <button class="btn sm" id="next">Siguiente<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= FORMULARIO ================= -->
+    <div class="view" id="viewForm" hidden>
+      <div class="form-grid">
+        <aside class="card side">
+          <div class="big" id="pvAv"><span id="pvIni">?</span>
+            <button class="cam" title="Subir foto (JPG o PNG, máx. 2 MB)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+          </div>
+          <div class="hint">Foto opcional · JPG o PNG, máx. 2 MB</div>
+          <div class="name"><b id="pvName"></b><span id="pvMail"></span></div>
+          <dl class="facts">
+            <div><dt>Cargo</dt><dd id="pvCargo"></dd></div>
+            <div><dt>Sede</dt><dd id="pvSede"></dd></div>
+            <div><dt>Rol</dt><dd id="pvRole"></dd></div>
+            <div><dt>Estado</dt><dd id="pvState"></dd></div>
+          </dl>
+          <div class="check">
+            <h5>Datos obligatorios</h5>
+            <ul id="checklist"></ul>
+          </div>
+        </aside>
+
+        <section class="form-col" aria-label="Datos del usuario">
+          <div class="form-scroll" id="formScroll">
+            <article class="fcard wide">
+              <header class="fcard-head"><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><div><h3>Datos personales</h3><p>Escribe el DNI y pulsa Consultar para completar nombres y apellidos.</p></div></header>
+              <div class="fields">
+                <div class="field">
+                  <label for="dni">DNI / Documento <em>*</em></label>
+                  <div class="with-btn">
+                    <input id="dni" inputmode="numeric" maxlength="12" placeholder="8 dígitos">
+                    <button class="btn" id="dniBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Consultar</button>
+                  </div>
+                  <div class="help" id="dniHelp">Consulta RENIEC</div>
+                </div>
+                <div class="field">
+                  <label for="cel">Celular <small>Opcional</small></label>
+                  <input id="cel" inputmode="tel" placeholder="9XX XXX XXX">
+                </div>
+                <div class="field">
+                  <label for="nom">Nombres <em>*</em></label>
+                  <input id="nom" placeholder="Ej. Renzo Piero">
+                </div>
+                <div class="field">
+                  <label for="ape">Apellidos <em>*</em></label>
+                  <input id="ape" placeholder="Paterno y materno">
+                </div>
+                <div class="field full">
+                  <label for="dir">Dirección <small>Opcional</small></label>
+                  <input id="dir" placeholder="Calle, número, distrito">
+                </div>
+              </div>
+            </article>
+
+            <article class="fcard wide">
+              <header class="fcard-head"><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span><div><h3>Datos de acceso / cuenta</h3><p>Con estos datos inicia sesión. La contraseña temporal se cambia en el primer ingreso.</p></div></header>
+              <div class="fields">
+                <div class="field full">
+                  <label for="mail">Correo corporativo <em>*</em></label>
+                  <input id="mail" type="email" placeholder="usuario@gruposp.pe" autocomplete="off">
+                  <div class="suggest" id="mailSug" hidden>Sugerencia: <button id="mailSugBtn"></button></div>
+                </div>
+                <div class="field" id="pwField">
+                  <label for="pw">Contraseña temporal <em>*</em></label>
+                  <div class="with-btn">
+                    <div class="pw">
+                      <input id="pw" type="password" autocomplete="new-password">
+                      <button class="icon-btn" id="pwEye" title="Mostrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                    </div>
+                    <button class="btn" id="pwGen" title="Generar otra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+                    <button class="btn" id="pwCopy">Copiar</button>
+                  </div>
+                  <label class="toggle"><input type="checkbox" id="pwForce" checked><span>Pedir cambio al primer ingreso</span></label>
+                </div>
+                <div class="field" id="pwReset" hidden>
+                  <label for="pwMask">Contraseña</label>
+                  <div class="with-btn">
+                    <input id="pwMask" value="••••••••••" disabled style="background:var(--surface-2)">
+                    <button class="btn" id="resetBtn" data-keep>Restablecer</button>
+                  </div>
+                  <div class="help">Se genera una temporal y se pide cambiarla al ingresar.</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="fcard">
+              <header class="fcard-head"><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><div><h3>Rol y permisos</h3><p>Dónde trabaja y qué puede hacer dentro del sistema.</p></div></header>
+              <div class="fields">
+                <div class="field">
+                  <label for="cargo">Cargo <em>*</em></label>
+                  <input id="cargo" placeholder="Ej. Cajero, Jefe de tienda" list="cargos">
+                  <datalist id="cargos"></datalist>
+                </div>
+                <div class="field">
+                  <label for="sede">Sede asignada <em>*</em></label>
+                  <select id="sede" required></select>
+                </div>
+                <div class="field full">
+                  <label for="rol">Rol de sistema <em>*</em></label>
+                  <select id="rol" required></select>
+                  <div class="role-hint" id="roleHint"></div>
+                </div>
+              </div>
+            </article>
+
+            <article class="fcard">
+              <header class="fcard-head"><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><div><h3>Estado y configuración</h3><p>Si puede ingresar y cómo se le avisa de su cuenta.</p></div></header>
+              <div class="fields">
+                <div class="field full">
+                  <label>Estado</label>
+                  <div class="seg state" id="stateForm">
+                    <button data-v="1" class="on"><i></i>Activo</button>
+                    <button data-v="0"><i></i>Inactivo</button>
+                  </div>
+                  <div class="help" id="stateHelp">Puede iniciar sesión.</div>
+                </div>
+                <div class="field full">
+                  <label class="toggle"><input type="checkbox" id="notifyMail" checked><span>Enviar los datos de acceso a su correo al guardar</span></label>
+                  <div class="help">Solo en esta maqueta: no se envía ningún correo.</div>
+                </div>
+              </div>
+            </article>
+          </div>
+          <div class="form-foot">
+            <span class="missing" id="missing"></span>
+            <button class="btn ghost" id="cancelBtn">Cancelar <kbd>Esc</kbd></button>
+            <button class="btn primary" id="saveBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg><span id="saveLbl">Registrar usuario</span></button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ================= SEDES ================= -->
+    <div class="view" id="viewSedes" hidden>
+      <section class="panel"><div class="placeholder"><strong>Sedes y salones</strong>Esta pestaña no está incluida en esta maqueta.</div></section>
+    </div>
+  </main>
+</div>
+
+<div class="pop menu" id="rowMenu" data-closed>
+  <button data-act="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Editar datos</button>
+  <button data-act="role"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Cambiar rol o sede</button>
+  <button data-act="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Restablecer contraseña</button>
+  <button data-act="sessions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Cerrar sesiones abiertas</button>
+  <hr>
+  <button data-act="toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span>Desactivar acceso</span></button>
+  <button data-act="delete" class="danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Eliminar usuario</button>
+</div>
+
+<div class="pop act" id="actPop" data-closed></div>
+
+<div class="toast" id="toast" data-closed><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
+
+<script>
+  const ROLES = {
+    superadmin: { name: "Superadmin", color: "var(--primary)", hint: "<b>Acceso total.</b> Configuración, usuarios, todas las sedes y reportes financieros." },
+    socio:      { name: "Socio director", color: "var(--brand)", hint: "<b>Todas las sedes en lectura</b>, reportes y cierres de caja. No modifica configuración." },
+    jefeunidad: { name: "Jefe de unidad", color: "var(--danger)", hint: "<b>Su unidad completa:</b> ventas, inventario, caja y personal de sus sedes." },
+    jefetienda: { name: "Jefe de tienda", color: "var(--muted)", hint: "<b>Su sede:</b> ventas, inventario, ajustes de stock, apertura y cierre de caja." },
+    tesoreria:  { name: "Analista de tesorería", color: "var(--warn)", hint: "<b>Caja y finanzas:</b> cierres, egresos, conciliaciones y reportes de cobro." },
+    eventos:    { name: "Asistente de eventos", color: "var(--text)", hint: "<b>Reservas y salones</b> de su sede, y ventas de paquetes de eventos." },
+    cajero:     { name: "Cajero", color: "var(--faint)", hint: "<b>Solo ventas y cobros</b> en su sede. No ve costos ni modifica stock." },
+  };
+  const SEDES = ["Primavera", "La Molina"];
+  // [nombres, apellidos, correo, cargo, sede, rol, activo, último ingreso]
+  const USERS = [
+    ["ALEXANDER", "ARELLANO SANCHEZ", "aarellano@gruposp.pe", "Project Development Manager", 0, "superadmin", 1, "Hoy, 18:12"],
+    ["STEFANY BEATRIZ", "YAMUNAQUE GARIBAY", "stefany@infinitygaming.pe", "Cajero", 0, "cajero", 1, "Hoy, 17:48"],
+    ["TELLY WILFREDO", "RIOS VASQUEZ", "telly.rios@infinitygaming.pe", "Jefe de Tienda", 0, "jefeunidad", 1, "Hoy, 16:05"],
+    ["ALEJANDRO ALBERTO", "ARCOS MILLA", "aarcos@infinitygaming.pe", "Jefe de Tienda", 0, "jefetienda", 1, "Hoy, 18:30"],
+    ["VASCO", "ROMERO MEAVE", "vromero@gruposp.pe", "DIRECTOR GRUPO SP - INFINITY GAMING", 0, "socio", 1, "Ayer, 21:40"],
+    ["MARIA DEL CARMEN", "ARCOS MILLA", "arcosmillamm@infinitygaming.pe", "Cajera", 0, "eventos", 1, "Hoy, 12:20"],
+    ["LUSIMAR RAQUEL", "HERRERA SINARAHUA", "lusimarherrers@infinitygaming.pe", "Cajero", 0, "eventos", 1, "30 nov, 19:02"],
+    ["JEFFERSON", "OLIVOS GUERRA", "jolivos@gruposp.pe", "Jefe de Finanzas", 0, "tesoreria", 1, "Hoy, 09:15"],
+    ["EMILIO FERNANDO", "ENCALADA PIZARRO", "emiliopizarro78@infinitygaming.pe", "Cajero", 0, "cajero", 1, "Hoy, 14:57"],
+    ["BENJAMIN SEBASTIAN", "CUBA SOLIS", "benjaminscs.12@infinitygaming.pe", "Cajero", 0, "cajero", 1, "Ayer, 22:10"],
+    ["RENZO PIERO", "CCENTE ALFONSO", "rccente@gruposp.pe", "Analista de Sistemas", 0, "tesoreria", 1, "Hoy, 18:31"],
+    ["MARÍA", "LÓPEZ QUISPE", "mlopez@infinitygaming.pe", "Cajera", 1, "cajero", 1, "Hoy, 15:44"],
+    ["DIEGO ARMANDO", "HUAMÁN TORRES", "dhuaman@infinitygaming.pe", "Cajero", 1, "cajero", 0, "12 oct, 20:11"],
+    ["KATHERINE", "SALAZAR ROJAS", "ksalazar@infinitygaming.pe", "Jefe de Tienda", 1, "jefetienda", 1, "Hoy, 10:03"],
+  ].map((u, i) => ({ id: i + 1, nom: u[0], ape: u[1], mail: u[2], cargo: u[3], sede: u[4], rol: u[5], on: !!u[6], seen: u[7], dni: String(70000000 + i * 13579), cel: "", dir: "" }));
+  const ME = 11;
+  const PAGE = 10;
+
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const KEEP = new Set(["SP"]), LOWER = new Set(["de", "del", "la", "las", "los", "y"]);
+  const title = s => String(s).trim().split(/\s+/).map((w, i) => KEEP.has(w) ? w : (i && LOWER.has(w.toLowerCase())) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+  const full = u => title(`${u.nom} ${u.ape}`);
+  const initials = (n, a) => ((n || "").trim()[0] || "") + ((a || "").trim()[0] || "");
+  const PALS = [["var(--primary-soft)", "var(--primary)"], ["var(--bg)", "var(--primary)"], ["var(--primary-soft)", "var(--primary)"], ["var(--surface-3)", "var(--text)"], ["var(--action)", "#fff"], ["var(--action)", "#fff"]];
+  const pal = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALS[h % PALS.length]; };
+  const avatar = (n, a, cls = "av") => { const [bg, fg] = pal((n + a).toUpperCase()); return `<span class="${cls}" style="background:${bg};color:${fg}">${esc(initials(n, a).toUpperCase())}</span>`; };
+  const rolePill = k => `<span class="role"><i style="background:${ROLES[k].color}"></i>${ROLES[k].name}</span>`;
+  const IC = {
+    edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
+  };
+
+  const state = { q: "", st: "all", role: "", sede: "", page: 1, tab: "users", mode: "list", editId: null, lastNew: null, menuFor: null };
+
+  /* ---------- Lista ---------- */
+  function filtered() {
+    const q = state.q.trim().toLowerCase();
+    return USERS.filter(u =>
+      (state.st === "all" || (state.st === "on") === u.on) &&
+      (!state.role || u.rol === state.role) &&
+      (state.sede === "" || u.sede === +state.sede) &&
+      (!q || `${u.nom} ${u.ape} ${u.mail} ${u.cargo}`.toLowerCase().includes(q)));
+  }
+  function renderSeg() {
+    const n = { all: USERS.length, on: USERS.filter(u => u.on).length, off: USERS.filter(u => !u.on).length };
+    $("#stateSeg").innerHTML = [["all", "Todos"], ["on", "Activos"], ["off", "Inactivos"]]
+      .map(([k, l]) => `<button data-st="${k}" class="${state.st === k ? "on" : ""}">${l} <span>${n[k]}</span></button>`).join("");
+    $("#tabCount").textContent = USERS.length;
+  }
+  function render() {
+    renderSeg();
+    const list = filtered();
+    const pages = Math.max(1, Math.ceil(list.length / PAGE));
+    state.page = Math.min(state.page, pages);
+    const from = (state.page - 1) * PAGE, slice = list.slice(from, from + PAGE);
+    $("#rows").innerHTML = slice.length ? slice.map(u => `
+      <tr data-id="${u.id}" class="${u.on ? "" : "muted-row"} ${state.lastNew === u.id ? "new-row" : ""}">
+        <td><div class="who">${avatar(u.nom, u.ape)}<div><b>${esc(full(u))}${u.id === ME ? '<span class="you">Tú</span>' : ""}</b><span>${esc(u.mail)}</span></div></div></td>
+        <td>${esc(title(u.cargo))}</td>
+        <td><span class="sede">${IC.pin}${SEDES[u.sede]}</span></td>
+        <td>${rolePill(u.rol)}</td>
+        <td><span class="status ${u.on ? "" : "off"}"><i></i>${u.on ? "Activo" : "Inactivo"}</span></td>
+        <td><span class="seen">${esc(u.seen)}</span></td>
+        <td class="r"><div class="row-actions">
+          <button class="icon-btn" data-edit="${u.id}" title="Editar">${IC.edit}</button>
+          <button class="icon-btn" data-more="${u.id}" title="Más acciones">${IC.more}</button>
+        </div></td>
+      </tr>`).join("") : `<tr><td colspan="7" class="empty">No hay usuarios con esos filtros.</td></tr>`;
+    $("#range").textContent = list.length ? `Mostrando ${from + 1}–${from + slice.length} de ${list.length} usuarios` : "0 usuarios";
+    $("#pageLbl").textContent = `${state.page} / ${pages}`;
+    $("#prev").disabled = state.page <= 1;
+    $("#next").disabled = state.page >= pages;
+  }
+  $("#fRole").innerHTML = `<option value="">Todos los roles</option>` + Object.entries(ROLES).map(([k, r]) => `<option value="${k}">${r.name}</option>`).join("");
+  $("#fSede").innerHTML = `<option value="">Todas las sedes</option>` + SEDES.map((s, i) => `<option value="${i}">${s}</option>`).join("");
+  $("#q").addEventListener("input", e => { state.q = e.target.value; state.page = 1; render(); });
+  $("#fRole").addEventListener("change", e => { state.role = e.target.value; state.page = 1; render(); });
+  $("#fSede").addEventListener("change", e => { state.sede = e.target.value; state.page = 1; render(); });
+  $("#stateSeg").addEventListener("click", e => { const b = e.target.closest("[data-st]"); if (!b) return; state.st = b.dataset.st; state.page = 1; render(); });
+  $("#prev").onclick = () => { state.page--; render(); };
+  $("#next").onclick = () => { state.page++; render(); };
+  $("#rows").addEventListener("click", e => {
+    const more = e.target.closest("[data-more]");
+    if (more) { e.stopPropagation(); openMenu(more, +more.dataset.more); return; }
+    const ed = e.target.closest("[data-edit]");
+    const tr = e.target.closest("tr[data-id]");
+    if (ed || tr) openForm(+(ed ? ed.dataset.edit : tr.dataset.id));
+  });
+
+  /* ---------- Popovers ---------- */
+  function place(pop, anchor, keep) {
+    const r = anchor.getBoundingClientRect(), h = pop.offsetHeight;
+    const below = keep !== undefined ? keep : r.bottom + 6 + h < innerHeight - 8;
+    pop._below = below;
+    pop.style.top = (below ? r.bottom + 6 : r.top - h - 6) + "px";
+    pop.style.left = Math.max(8, r.right - pop.offsetWidth) + "px";
+    pop.style.transformOrigin = below ? "top right" : "bottom right";
+  }
+  function closePops() {
+    document.querySelectorAll(".pop").forEach(p => p.setAttribute("data-closed", ""));
+    document.querySelectorAll(".icon-btn.on").forEach(b => b.classList.remove("on"));
+  }
+  function openMenu(btn, id) {
+    closePops();
+    const u = USERS.find(x => x.id === id);
+    state.menuFor = id;
+    const m = $("#rowMenu");
+    m.querySelector("[data-act=toggle] span").textContent = u.on ? "Desactivar acceso" : "Reactivar acceso";
+    m.querySelector("[data-act=delete]").hidden = m.querySelector("[data-act=toggle]").hidden = m.querySelector("hr").hidden = id === ME;
+    btn.classList.add("on");
+    place(m, btn);
+    m.removeAttribute("data-closed");
+    m._anchor = btn;
+  }
+  $("#rowMenu").addEventListener("click", e => {
+    e.stopPropagation();
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const u = USERS.find(x => x.id === state.menuFor), act = b.dataset.act, anchor = $("#rowMenu")._anchor;
+    if (act === "edit") { closePops(); openForm(u.id); return; }
+    if (act === "sessions") { closePops(); toast(`Se cerraron las sesiones de ${first(u)} en 2 equipos`); return; }
+    if (act === "toggle" && !u.on) { closePops(); u.on = true; render(); toast(`${full(u)} · acceso reactivado`, "Deshacer", () => { u.on = false; render(); }); return; }
+    $("#rowMenu").setAttribute("data-closed", "");
+    showAct(u, anchor, { role: roleHtml, reset: resetHtml, toggle: deactHtml, delete: deleteHtml }[act](u));
+  });
+
+  /* ---------- Paneles de acción ---------- */
+  const first = u => title(u.nom).split(" ")[0];
+  const ICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5 9-10"/></svg>';
+  const IWARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>';
+  const headHtml = u => `<div class="head">${avatar(u.nom, u.ape)}<div><b>${esc(full(u))}</b><span>${esc(u.mail)}</span></div></div>`;
+  const opt = (arr, sel) => arr.map(([v, l]) => `<option value="${v}" ${String(v) === String(sel) ? "selected" : ""}>${l}</option>`).join("");
+
+  function resetHtml(u) {
+    return `${headHtml(u)}
+      <div><h4>Restablecer contraseña</h4><p>Se crea una contraseña temporal y la actual deja de funcionar al instante.</p></div>
+      <div class="opts">
+        <label class="toggle"><input type="checkbox" id="rsForce" checked><span>Pedir cambio al primer ingreso<small>Recomendado</small></span></label>
+        <label class="toggle"><input type="checkbox" id="rsKill" checked><span>Cerrar sesiones abiertas<small>En caja y otros equipos</small></span></label>
+      </div>
+      <div class="row"><button class="btn sm" data-a="cancel">Cancelar</button><button class="btn sm primary" data-a="doReset">Restablecer</button></div>`;
+  }
+  function resetDoneHtml(u, pw, force, kill) {
+    return `<div class="okhead"><i>${ICK}</i><div><h4>Contraseña restablecida</h4><p>Entrégasela a ${esc(first(u))}. Solo se muestra esta vez.</p></div></div>
+      <div class="pwbox"><span id="rsPw">${pw}</span><button class="btn sm" data-a="copy">Copiar</button></div>
+      <p class="note">${force ? "Deberá cambiarla al iniciar sesión." : "Podrá seguir usándola sin cambiarla."}${kill ? " Sus sesiones abiertas se cerraron." : ""}</p>
+      <div class="row"><button class="btn sm left" data-a="mail" title="${esc(u.mail)}">Enviar por correo</button><button class="btn sm primary" data-a="cancel">Listo</button></div>`;
+  }
+  function roleHtml(u) {
+    return `${headHtml(u)}
+      <h4>Cambiar rol o sede</h4>
+      <div class="field"><label for="qRol">Rol de sistema</label><select id="qRol">${opt(Object.entries(ROLES).map(([k, r]) => [k, r.name]), u.rol)}</select></div>
+      <div class="role-hint" id="qHint">${ROLES[u.rol].hint}</div>
+      <div class="field"><label for="qSede">Sede asignada</label><select id="qSede">${opt(SEDES.map((s, i) => [i, s]), u.sede)}</select></div>
+      <div class="row"><button class="btn sm" data-a="cancel">Cancelar</button><button class="btn sm primary" data-a="doRole">Guardar</button></div>`;
+  }
+  function deactHtml(u) {
+    return `${headHtml(u)}
+      <div><h4>¿Desactivar el acceso?</h4><p>${esc(first(u))} no podrá iniciar sesión hasta que lo reactives. Sus ventas, cierres de caja y movimientos se conservan.</p></div>
+      <div class="field"><label for="dMot">Motivo <span style="font-weight:400;color:var(--faint)">· opcional</span></label>
+        <select id="dMot">${opt([["", "Sin especificar"], ["vac", "Vacaciones"], ["lic", "Licencia o descanso médico"], ["ces", "Cese / fin de contrato"], ["otro", "Otro"]], "")}</select></div>
+      <div class="row"><button class="btn sm" data-a="cancel">Cancelar</button><button class="btn sm warn" data-a="doDeact">Desactivar acceso</button></div>`;
+  }
+  function deleteHtml(u) {
+    return `${headHtml(u)}
+      <div><h4>¿Eliminar este usuario?</h4><p>La cuenta se borra y no se puede recuperar. Sus ventas y movimientos se conservan con su nombre.</p></div>
+      <div class="warnbox">${IWARN}<span>Si solo quieres quitarle el acceso por un tiempo, es mejor <b>desactivarlo</b>.</span></div>
+      <div class="row"><button class="btn sm left" data-a="toDeact">Desactivar en su lugar</button><button class="btn sm" data-a="cancel">Cancelar</button><button class="btn sm danger" data-a="doDelete">Eliminar</button></div>`;
+  }
+  function showAct(u, anchor, html) {
+    const p = $("#actPop");
+    state.actUser = u.id; p._anchor = anchor;
+    p.innerHTML = html;
+    place(p, anchor);
+    p.removeAttribute("data-closed");
+  }
+  function swapAct(html) { const p = $("#actPop"); p.innerHTML = html; place(p, p._anchor, p._below); }
+  $("#actPop").addEventListener("change", e => { if (e.target.id === "qRol") $("#qHint").innerHTML = ROLES[e.target.value].hint; });
+  $("#actPop").addEventListener("click", e => {
+    e.stopPropagation();
+    const b = e.target.closest("[data-a]"); if (!b) return;
+    const u = USERS.find(x => x.id === state.actUser), a = b.dataset.a;
+    if (a === "cancel") closePops();
+    if (a === "doReset") swapAct(resetDoneHtml(u, genPw(), $("#rsForce").checked, $("#rsKill").checked));
+    if (a === "copy") { navigator.clipboard?.writeText($("#rsPw").textContent).catch(() => {}); b.textContent = "Copiada"; b.classList.add("copied"); }
+    if (a === "mail") { closePops(); toast(`Contraseña temporal enviada a ${u.mail}`); }
+    if (a === "doRole") {
+      const prev = { rol: u.rol, sede: u.sede };
+      u.rol = $("#qRol").value; u.sede = +$("#qSede").value;
+      closePops(); state.lastNew = u.id; render(); syncIfEditing(u);
+      toast(`${first(u)} ahora es ${ROLES[u.rol].name} en ${SEDES[u.sede]}`, "Deshacer", () => { Object.assign(u, prev); render(); });
+    }
+    if (a === "toDeact") swapAct(deactHtml(u));
+    if (a === "doDeact") {
+      u.on = false; closePops(); render(); syncIfEditing(u);
+      toast(`${full(u)} · acceso desactivado`, "Deshacer", () => { u.on = true; render(); });
+    }
+    if (a === "doDelete") {
+      const i = USERS.findIndex(x => x.id === u.id); USERS.splice(i, 1);
+      closePops(); if (state.mode !== "list") closeForm(); render(); toast(`${full(u)} eliminado`);
+    }
+  });
+  function syncIfEditing(u) {
+    if (state.mode !== "edit" || state.editId !== u.id) return;
+    F.rol.value = u.rol; F.sede.value = u.sede; formState = u.on ? 1 : 0;
+    $("#stateForm").querySelectorAll("button").forEach(x => x.classList.toggle("on", +x.dataset.v === formState));
+    sync();
+  }
+  document.addEventListener("click", e => { if (!e.target.closest(".pop, [data-more], [data-keep]")) closePops(); });
+
+  let tTimer;
+  function toast(msg, actLbl, fn) {
+    const t = $("#toast"), a = $("#toastAct");
+    $("#toastMsg").textContent = msg;
+    a.hidden = !actLbl; a.textContent = actLbl || ""; a.onclick = () => { fn && fn(); t.setAttribute("data-closed", ""); };
+    t.removeAttribute("data-closed");
+    clearTimeout(tTimer); tTimer = setTimeout(() => t.setAttribute("data-closed", ""), 4500);
+  }
+
+  /* ---------- Formulario ---------- */
+  $("#sede").innerHTML = `<option value="" disabled selected>Selecciona una sede</option>` + SEDES.map((s, i) => `<option value="${i}">${s}</option>`).join("");
+  $("#rol").innerHTML = `<option value="" disabled selected>Selecciona un rol</option>` + Object.entries(ROLES).map(([k, r]) => `<option value="${k}">${r.name}</option>`).join("");
+  $("#cargos").innerHTML = [...new Set(USERS.map(u => title(u.cargo)))].map(c => `<option value="${esc(c)}">`).join("");
+  const F = ["dni", "cel", "nom", "ape", "dir", "cargo", "sede", "rol", "mail", "pw"].reduce((o, k) => (o[k] = $("#" + k), o), {});
+  let formState = 1;
+
+  function genPw() {
+    const a = "ABCDEFGHJKMNPQRSTUVWXYZ", b = "abcdefghijkmnpqrstuvwxyz", d = "23456789";
+    const pick = s => s[Math.floor(Math.random() * s.length)];
+    return pick(a) + pick(b) + pick(b) + pick(b) + "-" + pick(d) + pick(d) + pick(d) + pick(d);
+  }
+  function mailSuggestion() {
+    const n = F.nom.value.trim(), a = F.ape.value.trim();
+    if (!n || !a) return "";
+    const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "");
+    return `${norm(n[0])}${norm(a.split(/\s+/)[0])}@gruposp.pe`;
+  }
+  function checks() {
+    return [
+      ["DNI", /^\d{8,12}$/.test(F.dni.value.trim())],
+      ["Nombres y apellidos", !!(F.nom.value.trim() && F.ape.value.trim())],
+      ["Cargo", !!F.cargo.value.trim()],
+      ["Sede", F.sede.value !== ""],
+      ["Rol", F.rol.value !== ""],
+      ["Correo", /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(F.mail.value.trim())],
+    ];
+  }
+  function sync() {
+    const n = F.nom.value, a = F.ape.value;
+    const [bg, fg] = pal((n + a).toUpperCase() || "?");
+    $("#pvAv").style.background = n || a ? bg : "var(--bg)";
+    $("#pvAv").style.color = n || a ? fg : "var(--faint)";
+    $("#pvIni").textContent = initials(n, a).toUpperCase() || "?";
+    $("#pvName").innerHTML = n || a ? esc(title(`${n} ${a}`)) : '<span class="ph">Nombre del usuario</span>';
+    $("#pvMail").textContent = F.mail.value || "correo@gruposp.pe";
+    const ph = t => `<span class="ph">${t}</span>`;
+    $("#pvCargo").innerHTML = F.cargo.value ? esc(title(F.cargo.value)) : ph("—");
+    $("#pvSede").innerHTML = F.sede.value !== "" ? SEDES[+F.sede.value] : ph("—");
+    $("#pvRole").innerHTML = F.rol.value ? rolePill(F.rol.value) : ph("—");
+    $("#pvState").innerHTML = `<span class="status ${formState ? "" : "off"}"><i></i>${formState ? "Activo" : "Inactivo"}</span>`;
+    $("#roleHint").innerHTML = F.rol.value ? ROLES[F.rol.value].hint : "Elige un rol para ver qué podrá hacer este usuario.";
+    const sug = mailSuggestion();
+    $("#mailSug").hidden = !sug || F.mail.value.trim() === sug || state.mode === "edit";
+    $("#mailSugBtn").textContent = sug;
+    const c = checks(), miss = c.filter(x => !x[1]).map(x => x[0]);
+    $("#checklist").innerHTML = c.map(([l, ok]) => `<li class="${ok ? "ok" : ""}"><i></i>${l}</li>`).join("");
+    const m = $("#missing");
+    m.className = "missing" + (miss.length ? "" : " ready");
+    m.innerHTML = miss.length ? `Falta: <b>${miss.join(", ")}</b>` : (state.mode === "edit" ? "Listo para guardar" : "Todo listo para registrar");
+    $("#saveBtn").setAttribute("aria-disabled", miss.length ? "true" : "false");
+  }
+  ["input", "change"].forEach(ev => $("#formScroll").addEventListener(ev, sync));
+  $("#mailSugBtn").onclick = () => { F.mail.value = mailSuggestion(); sync(); };
+  $("#dniBtn").onclick = () => {
+    const v = F.dni.value.trim(), h = $("#dniHelp");
+    if (!/^\d{8}$/.test(v)) { h.className = "help"; h.style.color = "var(--danger)"; h.textContent = "El DNI debe tener 8 dígitos."; return; }
+    F.nom.value = "Renzo Piero"; F.ape.value = "Ccente Alfonso";
+    h.style.color = ""; h.className = "help okc"; h.textContent = "Datos encontrados en RENIEC";
+    sync();
+  };
+  $("#stateForm").addEventListener("click", e => {
+    const b = e.target.closest("[data-v]"); if (!b) return;
+    formState = +b.dataset.v;
+    $("#stateForm").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    $("#stateHelp").textContent = formState ? "Puede iniciar sesión." : "No podrá iniciar sesión hasta reactivarlo.";
+    sync();
+  });
+  $("#pwGen").onclick = () => { F.pw.value = genPw(); };
+  $("#pwEye").onclick = () => { F.pw.type = F.pw.type === "password" ? "text" : "password"; };
+  $("#pwCopy").onclick = () => { navigator.clipboard?.writeText(F.pw.value).catch(() => {}); toast("Contraseña copiada"); };
+  $("#resetBtn").onclick = () => { const u = USERS.find(x => x.id === state.editId); if (u) showAct(u, $("#resetBtn"), resetHtml(u)); };
+
+  function openForm(id) {
+    closePops();
+    const u = id ? USERS.find(x => x.id === id) : null;
+    state.mode = u ? "edit" : "new"; state.editId = id || null;
+    Object.values(F).forEach(i => i.value = "");
+    F.sede.value = ""; F.rol.value = "";
+    $("#dniHelp").className = "help"; $("#dniHelp").style.color = ""; $("#dniHelp").textContent = "Consulta RENIEC";
+    formState = 1;
+    if (u) {
+      F.dni.value = u.dni; F.nom.value = title(u.nom); F.ape.value = title(u.ape); F.cargo.value = title(u.cargo);
+      F.sede.value = u.sede; F.rol.value = u.rol; F.mail.value = u.mail; F.cel.value = u.cel; F.dir.value = u.dir; formState = u.on ? 1 : 0;
+    } else F.pw.value = genPw();
+    $("#stateForm").querySelectorAll("button").forEach(x => x.classList.toggle("on", +x.dataset.v === formState));
+    $("#stateHelp").textContent = formState ? "Puede iniciar sesión." : "No podrá iniciar sesión hasta reactivarlo.";
+    $("#pwField").hidden = !!u; $("#pwReset").hidden = !u;
+    const t = u ? "Editar usuario" : "Nuevo usuario";
+    $("#formTitle").textContent = u ? full(u) : t; $("#crumbNow").textContent = t;
+    $("#saveLbl").textContent = u ? "Guardar cambios" : "Registrar usuario";
+    $("#headList").hidden = true; $("#headForm").hidden = false;
+    $("#viewList").hidden = true; $("#viewForm").hidden = false; $("#viewSedes").hidden = true;
+    $("#formScroll").scrollTop = 0;
+    sync();
+    (u ? F.nom : F.dni).focus({ preventScroll: true });
+  }
+  function closeForm() {
+    state.mode = "list";
+    $("#headList").hidden = false; $("#headForm").hidden = true;
+    $("#viewForm").hidden = true; $("#viewList").hidden = false;
+    setTab("users");
+  }
+  $("#newBtn").onclick = () => openForm(null);
+  $("#cancelBtn").onclick = closeForm;
+  $("#backCrumb").onclick = closeForm;
+  $("#saveBtn").onclick = () => {
+    const miss = checks().filter(x => !x[1]);
+    if (miss.length) {
+      const f = $("#missing"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
+      return;
+    }
+    const data = { nom: F.nom.value, ape: F.ape.value, mail: F.mail.value.trim(), cargo: F.cargo.value, sede: +F.sede.value, rol: F.rol.value, on: !!formState, dni: F.dni.value, cel: F.cel.value, dir: F.dir.value };
+    if (state.mode === "edit") {
+      const u = USERS.find(x => x.id === state.editId); Object.assign(u, data);
+      state.lastNew = u.id; closeForm(); toast(`Cambios guardados · ${full(u)}`);
+    } else {
+      const u = { id: Math.max(...USERS.map(x => x.id)) + 1, seen: "Nunca", ...data };
+      USERS.unshift(u); state.lastNew = u.id; state.page = 1; state.q = ""; $("#q").value = "";
+      closeForm(); toast(`${full(u)} registrado · contraseña temporal lista`, "Copiar", () => navigator.clipboard?.writeText(F.pw.value).catch(() => {}));
+    }
+  };
+
+  /* ---------- Pestañas y teclado ---------- */
+  function setTab(tab) {
+    state.tab = tab;
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === tab));
+    if (state.mode !== "list") return;
+    $("#viewList").hidden = tab !== "users"; $("#viewSedes").hidden = tab !== "sedes";
+    $("#newBtn").hidden = $("#exportBtn").hidden = tab !== "users";
+    render();
+  }
+  $("#tabs").addEventListener("click", e => { const t = e.target.closest("[data-tab]"); if (!t) return; if (state.mode !== "list") closeForm(); setTab(t.dataset.tab); });
+  $("#exportBtn").onclick = () => toast(`Exportando ${filtered().length} usuarios a Excel…`);
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (state.mode === "list") { $("#q").focus(); $("#q").select(); } }
+    if (e.key === "Escape") {
+      if (document.querySelector(".pop:not([data-closed])")) closePops();
+      else if (state.mode !== "list") closeForm();
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && state.mode !== "list") $("#saveBtn").click();
+  });
+
+  render();
+
+  /* ---------- Presets para capturas ---------- */
+  const h = location.hash;
+  if (h === "#nuevo") {
+    openForm(null);
+    F.dni.value = "72345681"; $("#dniBtn").click(); F.cargo.value = "Analista de Sistemas"; F.sede.value = "0"; F.rol.value = "tesoreria"; F.pw.value = "Kxmr-4827"; sync();
+  }
+  if (h === "#nuevo-vacio") openForm(null);
+  if (h === "#editar") openForm(5);
+  if (h === "#menu") setTimeout(() => openMenu(document.querySelector('[data-more="4"]'), 4), 50);
+  const viaMenu = (id, act) => { openMenu(document.querySelector(`[data-more="${id}"]`), id); $(`#rowMenu [data-act=${act}]`).click(); };
+  if (h === "#eliminar") setTimeout(() => viaMenu(9, "delete"), 50);
+  if (h === "#reset") setTimeout(() => viaMenu(5, "reset"), 50);
+  if (h === "#reset-ok") setTimeout(() => { viaMenu(5, "reset"); $('#actPop [data-a=doReset]').click(); $("#rsPw").textContent = "Vrm7-4825"; }, 50);
+  if (h === "#rol") setTimeout(() => viaMenu(2, "role"), 50);
+  if (h === "#desactivar") setTimeout(() => viaMenu(8, "toggle"), 50);
+</script>
+<script src="nav.js"></script>
+</body>
+</html>
