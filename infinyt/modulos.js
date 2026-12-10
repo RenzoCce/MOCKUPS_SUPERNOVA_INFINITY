@@ -19,6 +19,7 @@
 (() => {
   'use strict';
   const body = document.body;
+  const publicados = document.documentElement.dataset.modulosPublicados?.split(' ');
   const MARCA = body.dataset.marca === 'infinity' ? 'infinity' : 'supernova';
   const mod = (window.MODULOS || {})[body.dataset.modulo];
   if (!mod) { body.textContent = 'Módulo no encontrado: ' + body.dataset.modulo; return; }
@@ -106,6 +107,8 @@
   /* ---------- Botones ---------- */
   function boton(a, extra = '') {
     if (!vis(a)) return '';
+    const ruta = a.href?.split(/[?#]/, 1)[0];
+    if (publicados && ruta && !publicados.includes(ruta)) return '';
     const cls = a.tipo === 'primary' ? 'btn primary' : a.tipo === 'danger' ? 'btn danger' : 'btn';
     const icon = a.tipo === 'excel' ? XLS : a.icono ? svg(a.icono) : a.tipo === 'primary' ? svg('plus', 2.2) : '';
     if (a.href) return `<a class="${cls}${extra}" href="${esc(a.href)}">${icon}${esc(a.t)}</a>`;
@@ -162,9 +165,10 @@
     const cols = only(tab.columnas);
     const rows = only(tab.filas);
     const fs = only(tab.filtros);
+    const acciones = only(tab.acciones).map((a) => boton(a)).join('');
     const panel = h(`<section class="panel">
-      ${tab.panel ? `<div class="panel-head"><div><h2>${esc(tab.panel)}</h2>${tab.panelSub ? `<p>${esc(tab.panelSub)}</p>` : ''}</div></div>` : ''}
-      ${fs.length || tab.acciones ? `<div class="toolbar">${filtrosHTML(fs)}${tab.acciones ? `<span class="spacer"></span>${only(tab.acciones).map((a) => boton(a)).join('')}` : ''}</div>` : ''}
+      ${tab.panel ? `<div class="panel-head"><div><h2>${esc(tab.panel)}</h2>${tab.panelSub ? `<p>${esc(tab.panelSub)}</p>` : ''}</div>${tab.accionesEnCabecera ? acciones : ''}</div>` : ''}
+      ${fs.length || (acciones && !tab.accionesEnCabecera) ? `<div class="toolbar">${filtrosHTML(fs)}${acciones && !tab.accionesEnCabecera ? `<span class="spacer"></span>${acciones}` : ''}</div>` : ''}
       <div class="subbar" aria-live="polite"></div>
       <div class="table-wrap"><table>
         <thead><tr>${cols.map((c) => `<th class="${c.r || c.tipo === 'dinero' ? 'r' : ''}"${c.min ? ` style="min-width:${c.min}px"` : ''}>${esc(c.t)}</th>`).join('')}</tr></thead>
@@ -289,8 +293,12 @@
     const sedes = [...new Set(salas.map((s) => s.sede))];
     const ev = only(tab.eventos);
     const hoy = tab.hoy || isoDe(new Date());
-    const st = { vista: tab.vistaInicial || 'mes', cursor: deIso(hoy), sede: '', q: '', on: new Set(salas.map((s) => s.n)) };
     const VISTAS_CAL = [['mes', 'Mes'], ['semana', 'Semana'], ['dia', 'Día'], ['lista', 'Lista']];
+    const vista = new URLSearchParams(location.search).get('vista');
+    const st = {
+      vista: VISTAS_CAL.some(([id]) => id === vista) ? vista : tab.vistaInicial || 'mes',
+      cursor: deIso(hoy), sede: '', q: '', on: new Set(salas.map((s) => s.n)),
+    };
     root.insertAdjacentHTML('beforeend', kpis(tab.kpis));
     const panel = h(`<section class="panel agenda">
       <div class="panel-head"><div><h2>${esc(tab.panel || 'Agenda de reservas')}</h2>${tab.panelSub ? `<p>${esc(tab.panelSub)}</p>` : ''}</div></div>
@@ -299,7 +307,7 @@
         <label class="fl grow"><span>Buscar evento o cliente</span><span class="search">${svg('search')}<input type="search" data-k="q" placeholder="Nombre, cliente o sala" autocomplete="off"></span></label>
         <label class="fl"><span>Ir a una fecha</span><input class="date" type="date" data-k="fecha" value="${hoy}"></label>
       </div>
-      <div class="salas" role="group" aria-labelledby="salas-t"><span class="salas-t" id="salas-t">Salas visibles</span><span class="salas-list"></span><button type="button" class="btn sm" data-todas>Mostrar todas</button></div>
+      <div class="salas" role="group" aria-labelledby="salas-t"><span class="salas-t" id="salas-t">Filtrar por sala</span><span class="salas-list"></span><button type="button" class="btn sm" data-todas>Mostrar todas</button></div>
       <div class="agenda-meta"><span class="conteo" aria-live="polite"></span><button type="button" class="btn sm" data-actualizar>${svg('refresh')}Actualizar</button>
         <span class="leyenda" aria-label="Estados">${Object.entries(ESTADOS_CAL).map(([l, c]) => `<span><i class="lg st-${c}"></i>${l}</span>`).join('')}</span></div>
       <div class="cal-head"><button type="button" class="icon-btn" data-nav="-1" aria-label="Anterior">${svg('chevl')}</button><button type="button" class="icon-btn" data-nav="1" aria-label="Siguiente">${svg('chevr')}</button>
@@ -328,8 +336,10 @@
     const chip = (e) => `<button type="button" class="ev ${cls(e)}" data-ev="${ev.indexOf(e)}" title="${esc(`${e.h} · ${e.t} · ${lugar(e)}`)}"><b>${esc(e.h)}</b> ${esc(e.t)}</button>`;
     const badge = (e) => `<span class="badge st ${cls(e)}">${esc(e.estado)}</span>`;
     const vacio = '<div class="empty"><strong>No hay reservas en este período</strong><span>Cambia la fecha o revisa la sede y las salas seleccionadas.</span></div>';
-    function pintar() {
+    function pintarSalas() {
       $('.salas-list').innerHTML = salasVisibles().map((s) => `<label class="sala-chip"><input type="checkbox" value="${esc(s.n)}"${st.on.has(s.n) ? ' checked' : ''}><span>${esc(s.n)}</span><small>· ${esc(s.sede)}</small></label>`).join('');
+    }
+    function pintar() {
       const [a, b] = rango();
       const ia = isoDe(a), ib = isoDe(b);
       const vis = ev.filter((e) => e.d >= ia && e.d <= ib && pasa(e)).sort((x, y) => (x.d + x.h).localeCompare(y.d + y.h));
@@ -370,7 +380,7 @@
     panel.addEventListener('change', (e) => {
       const t = e.target;
       if (t.matches('.salas-list input')) { if (t.checked) st.on.add(t.value); else st.on.delete(t.value); }
-      else if (t.dataset.k === 'sede') st.sede = t.value;
+      else if (t.dataset.k === 'sede') { st.sede = t.value; pintarSalas(); }
       else if (t.dataset.k === 'fecha' && t.value) st.cursor = deIso(t.value);
       else return;
       pintar();
@@ -391,10 +401,15 @@
         return pintar();
       }
       if (t.closest('[data-hoy]')) { st.cursor = deIso(hoy); return pintar(); }
-      if (t.closest('[data-todas]')) { salasVisibles().forEach((s) => st.on.add(s.n)); return pintar(); }
+      if (t.closest('[data-todas]')) {
+        salasVisibles().forEach((s) => st.on.add(s.n));
+        pintarSalas();
+        return pintar();
+      }
       if (t.closest('[data-actualizar]')) toast('Agenda actualizada (datos de ejemplo).');
     });
     panel.addEventListener('keydown', (e) => { const tr = e.target.closest('tr[data-ev]'); if (tr && e.key === 'Enter') detalle(tab, ev[tr.dataset.ev]); });
+    pintarSalas();
     pintar();
   }
 
@@ -431,10 +446,12 @@
   /* ---------- Panel lateral y diálogo ---------- */
   let capa = null, ultimoFoco = null;
   function abrir(kind, html) {
+    const foco = capa ? ultimoFoco : document.activeElement;
     cerrar(true);
-    ultimoFoco = document.activeElement;
+    ultimoFoco = foco;
     const scrim = h('<div class="scrim"></div>');
     const box = h(`<div class="${kind}" role="dialog" aria-modal="true">${html}</div>`);
+    box.setAttribute('aria-label', box.querySelector('h2')?.textContent || 'Detalle');
     body.append(scrim, box);
     capa = { scrim, box };
     requestAnimationFrame(() => { scrim.classList.add('open'); box.classList.add('open'); box.querySelector('input, select, textarea, button')?.focus({ preventScroll: true }); });
@@ -465,7 +482,9 @@
     if (d.html) {
       const t = typeof d.titulo === 'function' ? d.titulo(f) : f[d.titulo] ?? 'Detalle';
       const s = typeof d.sub === 'function' ? d.sub(f) : d.sub ? f[d.sub] : '';
-      return abrir(`dialog ${d.ancho || 'wide'}`, `${cabecera(t, s)}<div class="sheet-body">${d.html(f)}</div><div class="sheet-foot"><button type="button" class="btn" data-cerrar>Cerrar</button></div>`);
+      const caja = abrir(`dialog ${d.ancho || 'wide'}`, `${cabecera(t, s)}<div class="sheet-body">${d.html(f)}</div><div class="sheet-foot"><button type="button" class="btn" data-cerrar>Cerrar</button>${tab.editar ? `<button type="button" class="btn primary" data-editar>${svg('edit')}Editar</button>` : ''}</div>`);
+      caja.querySelector('[data-editar]')?.addEventListener('click', () => abrirFormulario(tab.editar, f));
+      return caja;
     }
     const cols = only(tab.columnas).filter((c) => c.tipo !== 'ver');
     const titulo = f[d.titulo] ?? f[cols[0]?.k] ?? 'Detalle';
@@ -518,9 +537,7 @@
     <main class="main">
       <header class="topbar"><div>${mod.area ? `<p class="crumb">${esc(mod.area)}</p>` : ''}<h1>${esc(mod.titulo)}<span class="demo-tag">Datos de ejemplo</span></h1>${mod.subtitulo ? `<p>${esc(mod.subtitulo)}</p>` : ''}</div>
         <div class="actions">${only(mod.acciones).map((a) => boton(a)).join('')}</div></header>
-      ${tabs.length > 1 && mod.tabsDestacadas ? `<section class="switch-card"><div><h2>${esc(mod.tabsDestacadas.titulo)}</h2>${mod.tabsDestacadas.sub ? `<p>${esc(mod.tabsDestacadas.sub)}</p>` : ''}</div>
-        <div class="switch tabs-sel" role="tablist" aria-label="${esc(mod.tabsDestacadas.titulo)}">${tabs.map((t, i) => `<button type="button" role="tab" class="sw${i === 0 ? ' on' : ''}" aria-selected="${i === 0}" data-tab="${i}">${t.icono ? svg(t.icono) : ''}${esc(t.t)}</button>`).join('')}</div></section>` : ''}
-      ${tabs.length > 1 && !mod.tabsDestacadas ? `<nav class="tabs tabs-sel" role="tablist" aria-label="Secciones">${tabs.map((t, i) => `<button type="button" role="tab" class="tab${i === 0 ? ' on' : ''}" aria-selected="${i === 0}" data-tab="${i}">${t.icono ? svg(t.icono) : ''}${esc(t.t)}${t.count != null ? `<span class="count">${esc(t.count)}</span>` : ''}</button>`).join('')}</nav>` : ''}
+      ${tabs.length > 1 ? `<nav class="tabs tabs-sel" role="tablist" aria-label="Secciones">${tabs.map((t, i) => `<button type="button" role="tab" class="tab${i === 0 ? ' on' : ''}" aria-selected="${i === 0}" data-tab="${i}">${t.icono ? svg(t.icono) : ''}${esc(t.t)}${t.count != null ? `<span class="count">${esc(t.count)}</span>` : ''}</button>`).join('')}</nav>` : ''}
       <div class="views"></div>
     </main></div>`);
   body.prepend(app);

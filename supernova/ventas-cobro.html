@@ -927,7 +927,17 @@ document.addEventListener("pointerdown", e => { if (!e.target.closest(".combo"))
 
 /* ---------- Paso 1 ---------- */
 function renderChips() {
-  $("chips").innerHTML = CATS.map(c => `<button class="chip${c === state.cat ? " on" : ""}" data-cat="${c}">${c}</button>`).join("");
+  $("chips").innerHTML = CATS.map(c =>
+    '<button type="button" class="chip" data-cat="' + c + '">' + c + '</button>'
+  ).join("");
+  syncChips();
+}
+function syncChips() {
+  for (const button of $("chips").querySelectorAll(".chip")) {
+    const selected = button.dataset.cat === state.cat;
+    button.classList.toggle("on", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  }
 }
 function renderList() {
   const term = $("q").value.trim().toLowerCase();
@@ -1164,7 +1174,7 @@ $("mixChange").addEventListener("click", () => { pickMethods = true; renderMetho
 
 /* ---------- Eventos ---------- */
 $("list").addEventListener("click", e => { const b = e.target.closest(".pcard"); if (b) add(+b.dataset.id); });
-$("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { state.cat = b.dataset.cat; renderChips(); renderList(); } });
+$("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { state.cat = b.dataset.cat; syncChips(); renderList(); } });
 $("orderBody").addEventListener("click", e => { const t = e.target.closest("button"); if (!t || state.mode !== "order") return;
   if (t.dataset.inc) add(+t.dataset.inc, 1); if (t.dataset.dec) add(+t.dataset.dec, -1); if (t.dataset.del) add(+t.dataset.del, -order.get(+t.dataset.del)); });
 $("q").addEventListener("input", renderList);

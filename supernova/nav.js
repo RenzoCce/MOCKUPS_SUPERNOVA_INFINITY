@@ -16,6 +16,8 @@
   const go = (url) => {
     location.href = url;
   };
+  const publicados = document.documentElement.dataset.modulosPublicados?.split(' ');
+  const disponible = (href) => !publicados || publicados.includes(href);
   const current = location.pathname.split('/').pop() || PAGES.inicio;
   const hasHistory = history.length > 1;
   const goBack = () => (hasHistory ? history.back() : go(PAGES.inicio));
@@ -179,6 +181,7 @@
     .sb-item svg { width: 19px; height: 19px; flex: none; box-sizing: content-box; padding: 9px; margin: -9px; border-radius: 10px;
       transition: background-color 120ms ease; }
     .sb-item .sb-label { min-width: 0; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .sb-item[aria-disabled], .sb-user[aria-disabled] { opacity: .65; cursor: default; }
     .sb-item[aria-current="page"] { background: var(--sb-active-bg); color: var(--sb-active-fg); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
     .sb-back { min-height: 34px; padding-block: 4px; font-size: 14px; margin-bottom: 8px; }
     .sb-user { margin-top: 12px; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; background: var(--sb-card);
@@ -192,7 +195,7 @@
     .sb-logout { margin-top: 6px; min-height: 36px; font-size: 14px; }
     .rail.sb a:focus-visible, .rail.sb button:focus-visible, .sb-logo:focus-visible { outline: 2px solid var(--sb-strong); outline-offset: 2px; }
     @media (hover: hover) and (pointer: fine) {
-      .sb-item:not([aria-current="page"]):hover, .sb-btn:hover, .sb-user:hover { background: var(--sb-hover); color: var(--sb-strong); }
+      .sb-item:not([aria-current="page"], [aria-disabled]):hover, .sb-btn:hover, .sb-user:not([aria-disabled]):hover { background: var(--sb-hover); color: var(--sb-strong); }
     }
     /* Contraído con mouse: se despliega al pasar el cursor (en tablet angosta, siempre contraído) */
     @media (min-width: 601px) and (hover: hover) and (pointer: fine) {
@@ -243,8 +246,14 @@
     rail.classList.add('sb');
     rail.dataset.marca = marca;
     rail.setAttribute('aria-label', 'Módulos');
-    const item = ([label, ic, href]) =>
-      `<a class="sb-item" href="${href}" title="${label}"${isCurrent(href) ? ' aria-current="page"' : ''}>${svg(ic)}<span class="sb-label">${label}</span></a>`;
+    const item = ([label, ic, href]) => {
+      const content = `${svg(ic)}<span class="sb-label">${label}</span>`;
+      if (!disponible(href)) {
+        return `<span class="sb-item" role="link" aria-disabled="true" aria-label="${label}" title="${label} · No publicado">${content}</span>`;
+      }
+      return `<a class="sb-item" href="${href}" title="${label}"${isCurrent(href) ? ' aria-current="page"' : ''}>${content}</a>`;
+    };
+    const usuario = disponible(PAGES.perfil) ? 'a' : 'span';
     const showBack = !(current === PAGES.inicio && !hasHistory);
     rail.innerHTML = `
       <div class="sb-brand">
@@ -254,10 +263,10 @@
       </div>
       ${showBack ? `<button type="button" class="sb-item sb-back" title="Atrás (Alt + ←)">${svg('back')}<span class="sb-label">Atrás</span></button>` : ''}
       <div class="sb-list">${MENU.map(item).join('')}</div>
-      <a class="sb-user" href="${PAGES.perfil}" title="Mi perfil"${isCurrent(PAGES.perfil) ? ' aria-current="page"' : ''}>
+      <${usuario} class="sb-user"${usuario === 'a' ? ` href="${PAGES.perfil}" title="Mi perfil"${isCurrent(PAGES.perfil) ? ' aria-current="page"' : ''}` : ' aria-disabled="true"'}>
         <span class="sb-avatar" aria-hidden="true">RC</span>
         <span class="sb-user-txt"><b>Renzo Ccente</b><small>Superadmin</small></span>
-      </a>
+      </${usuario}>
       <button type="button" class="sb-item sb-logout" title="Cerrar Sesión">${svg('logout')}<span class="sb-label">Cerrar Sesión</span></button>`;
 
     const toggle = rail.querySelector('.sb-toggle');
@@ -326,12 +335,8 @@
   document.addEventListener('click', (e) => {
     const t = e.target;
     if (current === PAGES.inicio) {
-      const mod = t.closest('.mod');
-      if (mod && mod.textContent.trim() === 'Ventas') return go(PAGES.ventas);
       const btn = t.closest('.btn.primary');
       if (btn && /Nueva venta/.test(btn.textContent)) return go(PAGES.ventas);
-      const gasto = t.closest('button, a');
-      if (gasto && /Registrar gasto/.test(gasto.textContent)) return go(PAGES.gastos);
     }
     if (current === 'ventas-rediseno.html') {
       const pay = t.closest('#pay');

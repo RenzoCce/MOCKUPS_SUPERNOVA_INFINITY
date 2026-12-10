@@ -828,45 +828,46 @@ window.MODULOS = window.MODULOS || {};
 
   /* Formulario: nuevo acuerdo mayorista (cálculo en vivo) */
   let lineaId = 0;
-  const lineaHTML = () => {
-    const { svg: s } = UI();
+  const lineaHTML = (linea) => {
+    const { svg: s, esc: e } = UI();
     const k = ++lineaId;
     return `<div class="linea">
-      <div class="field"><label for="ln-d${k}">Descripción del producto o servicio</label><input id="ln-d${k}" data-l="desc" placeholder="Ej.: Juega 60 minutos LUNES A VIERNES" autocomplete="off"></div>
-      <div class="field"><label for="ln-c${k}">Cantidad</label><input id="ln-c${k}" data-l="cant" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
-      <div class="field"><label for="ln-i${k}">Importe total con IGV (S/)</label><input id="ln-i${k}" data-l="imp" type="number" min="0" step="0.01" placeholder="0.00" inputmode="decimal"></div>
+      <div class="field"><label for="ln-d${k}">Descripción del producto o servicio</label><input id="ln-d${k}" data-l="desc" value="${e(linea?.desc || '')}" placeholder="Ej.: Juega 60 minutos LUNES A VIERNES" autocomplete="off"></div>
+      <div class="field"><label for="ln-c${k}">Cantidad</label><input id="ln-c${k}" data-l="cant" type="number" min="1" step="1" value="${linea?.cantidad ?? 1}" inputmode="numeric"></div>
+      <div class="field"><label for="ln-i${k}">Importe total con IGV (S/)</label><input id="ln-i${k}" data-l="imp" type="number" min="0" step="0.01" value="${linea ? r2(linea.importe - (linea.descuento || 0)) : ''}" placeholder="0.00" inputmode="decimal"></div>
       <button type="button" class="icon-btn danger" data-del aria-label="Quitar este producto o servicio" title="Quitar">${s('trash')}</button>
     </div>`;
   };
-  const formAcuerdo = () => {
+  const formAcuerdo = (acuerdo) => {
     const { svg: s, esc: e } = UI();
+    const vence = acuerdo?.cron[0]?.venc.split('/').reverse().join('-') || '2027-01-09';
     return `
-      <section class="card"><h3 class="step"><span>1</span>Cliente y comprobante</h3><div class="fields">
-        <div class="field"><label for="ac-cli">Cliente / socio</label><select id="ac-cli"><option value="">Selecciona un cliente</option>${clientesMay.map((c) => `<option>${e(c.razon)}</option>`).join('')}</select></div>
-        <div class="field"><label for="ac-comp">Comprobante</label><select id="ac-comp"><option>Factura</option><option>Boleta</option></select></div>
-        <div class="field full"><label for="ac-ref">Nombre o referencia del acuerdo</label><input id="ac-ref" placeholder="Ej.: Juega 60 minutos LUNES A VIERNES" autocomplete="off"></div>
-        <div class="field"><label for="ac-sede">Sede de emisión</label><select id="ac-sede"><option value="">Selecciona una sede</option>${SEDES_MAY.map((x) => `<option>${x}</option>`).join('')}</select></div>
+      <section class="card may-info"><h3 class="step"><span>1</span>Cliente y comprobante</h3><div class="fields">
+        <div class="field"><label for="ac-cli">Cliente / socio</label><select id="ac-cli"><option value="">Selecciona un cliente</option>${clientesMay.map((c) => `<option${c.documento === acuerdo?.ruc ? ' selected' : ''}>${e(c.razon)}</option>`).join('')}</select></div>
+        <div class="field"><label for="ac-comp">Comprobante</label><select id="ac-comp"><option>Factura</option><option${acuerdo?.serie.startsWith('B') ? ' selected' : ''}>Boleta</option></select></div>
+        <div class="field full"><label for="ac-ref">Nombre o referencia del acuerdo</label><input id="ac-ref" value="${e(acuerdo?.ref || '')}" placeholder="Ej.: Juega 60 minutos LUNES A VIERNES" autocomplete="off"></div>
+        <div class="field"><label for="ac-sede">Sede de emisión</label><select id="ac-sede"><option value="">Selecciona una sede</option>${SEDES_MAY.map((x) => `<option${x === acuerdo?.sede ? ' selected' : ''}>${e(x)}</option>`).join('')}</select></div>
       </div></section>
-      <section class="card"><h3 class="step"><span>2</span>Productos o servicios</h3>
+      <section class="card may-info"><h3 class="step"><span>2</span>Productos o servicios</h3>
         <p class="note info">${s('info')}<span>Ingresa el importe total de cada línea, incluido IGV. La cantidad describe las unidades vendidas; no vuelve a multiplicar ese importe. Puedes ingresar S/ 0.00 para un canje o cortesía.</span></p>
         <div class="lineas" data-lineas></div>
         <div class="lineas-foot"><button type="button" class="btn sm" data-add>${s('plus')}Añadir producto o servicio</button><span data-conteo></span></div>
       </section>
-      <section class="card"><h3 class="step"><span>3</span>Condiciones e impuestos</h3>
+      <section class="card may-info"><h3 class="step"><span>3</span>Condiciones e impuestos</h3>
         <div class="fields"><div class="field"><label for="ac-desc">Descuento comercial</label><select id="ac-desc" data-desc><option value="0">Sin descuento</option><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option></select></div></div>
         <dl class="resumen" data-resumen aria-live="polite"></dl>
       </section>
-      <section class="card"><h3 class="step"><span>4</span>Programación de pagos</h3>
+      <section class="card may-info"><h3 class="step"><span>4</span>Programación de pagos</h3>
         <div class="fields three">
           <div class="field"><label for="ac-forma">Forma de pago</label><select id="ac-forma" data-forma><option>Crédito en cuotas</option><option>Contado</option></select></div>
-          <div class="field"><label for="ac-cuotas">Número de cuotas</label><input id="ac-cuotas" data-cuotas type="number" min="1" max="12" value="2" inputmode="numeric"></div>
-          <div class="field"><label for="ac-primera">Primera fecha de pago</label><input id="ac-primera" type="date" value="2027-01-09"></div>
+          <div class="field"><label for="ac-cuotas">Número de cuotas</label><input id="ac-cuotas" data-cuotas type="number" min="1" max="12" value="${acuerdo?.cuotas ?? 2}" inputmode="numeric"></div>
+          <div class="field"><label for="ac-primera">Primera fecha de pago</label><input id="ac-primera" type="date" value="${vence}"></div>
         </div>
         <p class="help" data-cuota-txt></p>
       </section>
       <p class="note">Se emitirá un solo comprobante por el total antes de cobrar. Cada abono se vinculará a ese documento. Las cuotas se calculan sobre el neto a pagar al proveedor y vencen cada 30 días. La detracción se muestra por separado y no es un descuento comercial. Los productos de este acuerdo no descuentan inventario.</p>`;
   };
-  const initAcuerdo = (box) => {
+  const initAcuerdo = (box, acuerdo) => {
     const { money: m } = UI();
     const $ = (q) => box.querySelector(q);
     const lineas = $('[data-lineas]');
@@ -900,7 +901,8 @@ window.MODULOS = window.MODULOS || {};
       const del = ev.target.closest('[data-del]');
       if (del && !del.disabled) { del.closest('.linea').remove(); calc(); }
     });
-    lineas.insertAdjacentHTML('beforeend', lineaHTML());
+    const iniciales = acuerdo?.lineas ?? [undefined];
+    lineas.innerHTML = iniciales.map(lineaHTML).join('');
     calc();
   };
 
@@ -909,21 +911,25 @@ window.MODULOS = window.MODULOS || {};
     const { svg: s, esc: e } = UI();
     const v = (k) => (c ? e(c[k] || '') : '');
     return `
-      <section class="card"><h3 class="step">Identificación y datos fiscales</h3><div class="fields">
-        <div class="field"><label for="cm-tipo">Tipo de documento</label><select id="cm-tipo" data-tipo><option>RUC - Empresa o persona con negocio</option><option>DNI - Persona natural</option><option>CE - Carné de extranjería</option></select></div>
+      <section class="card may-info"><h3 class="step">Identificación y datos fiscales</h3><div class="fields">
+        <div class="field"><label for="cm-tipo">Tipo de documento</label><select id="cm-tipo" data-tipo><option value="RUC">RUC - Empresa o persona con negocio</option><option value="DNI"${c?.tipoDoc === 'DNI' ? ' selected' : ''}>DNI - Persona natural</option><option value="CE"${c?.tipoDoc === 'CE' ? ' selected' : ''}>CE - Carné de extranjería</option></select></div>
         <div class="field"><label for="cm-doc">Número de documento</label><div class="input-btn"><input id="cm-doc" data-doc inputmode="numeric" maxlength="11" value="${v('documento')}" placeholder="11 dígitos" autocomplete="off"><button type="button" class="btn" data-ruc>${s('search')}Consultar RUC</button></div></div>
         <div class="field"><label for="cm-nom">Nombre comercial / cliente</label><input id="cm-nom" data-nom value="${v('cliente')}" autocomplete="off"></div>
         <div class="field"><label for="cm-raz">Razón social</label><input id="cm-raz" data-raz value="${v('razon')}" autocomplete="off"></div>
         <div class="field full"><label for="cm-dir">Dirección fiscal</label><input id="cm-dir" data-dir value="${v('direccion')}" autocomplete="off"></div>
       </div></section>
-      <section class="card"><h3 class="step">Contacto</h3><div class="fields">
+      <section class="card may-info"><h3 class="step">Contacto</h3><div class="fields">
         <div class="field"><label for="cm-mail">Correo <small>(opcional)</small></label><input id="cm-mail" type="email" value="${v('correo')}" placeholder="correo@empresa.com" autocomplete="off"></div>
         <div class="field"><label for="cm-tel">Teléfono <small>(opcional)</small></label><input id="cm-tel" type="tel" value="${v('telefono')}" placeholder="9 dígitos" autocomplete="off"></div>
       </div></section>`;
   };
   const initClienteMay = (box) => {
     const $ = (q) => box.querySelector(q);
-    const sync = () => { $('[data-ruc]').disabled = !$('[data-tipo]').value.startsWith('RUC'); };
+    const sync = () => {
+      const tipo = $('[data-tipo]').value;
+      $('[data-ruc]').hidden = tipo !== 'RUC';
+      $('[data-doc]').placeholder = tipo === 'RUC' ? '11 dígitos' : tipo === 'DNI' ? '8 dígitos' : 'Número de carné';
+    };
     $('[data-tipo]').addEventListener('change', sync);
     box.addEventListener('click', (ev) => {
       if (!ev.target.closest('[data-ruc]')) return;
@@ -940,20 +946,21 @@ window.MODULOS = window.MODULOS || {};
 
   M.terceros = {
     titulo: 'Canjes / Terceros', area: 'Operación diaria', subtitulo: 'Acuerdos con terceros, comprobantes y cobranza de clientes mayoristas.',
-    tabsDestacadas: { titulo: 'Clientes y ventas mayoristas', sub: 'Acuerdos comerciales, comprobantes y cobranza en un solo lugar.' },
     tabs: [
       { id: 'acuerdos', t: 'Acuerdos mayoristas', icono: 'deal', vista: 'tabla', paginador: 'simple',
+        panel: 'Acuerdos mayoristas', accionesEnCabecera: true,
         filtros: [{ tipo: 'select', etiqueta: 'Filtrar acuerdos por sede', l: 'Filtrar acuerdos por sede', campo: 'sede', opciones: ['Todas mis sedes', ...SEDES_MAY] }],
         acciones: [{ t: 'Nuevo acuerdo', tipo: 'primary', abre: 'acuerdo' }],
         columnas: [
           { t: 'Acuerdo / Cliente', k: 'titulo', tipo: 'principal', sub: 'ref', min: 280 }, { t: 'Sede', k: 'sede' }, { t: 'Fecha', k: 'fechaTxt', nw: true },
           { t: 'Cuotas', k: 'cuotas', r: true }, { t: 'Total', k: 'total', tipo: 'dinero' }, { t: 'Cobrado', k: 'cobrado', tipo: 'dinero' }, { t: 'Saldo', k: 'saldo', tipo: 'dinero' },
           { t: 'Estado', k: 'estado', tipo: 'estado', tonos: { 'Sin pagos': 'warn', 'Pago parcial': 'primary', Pagado: 'ok' } },
-          { t: 'Acciones', k: '', tipo: 'acciones', botones: ['ver', 'eliminar'], r: true },
+          { t: 'Acciones', k: '', tipo: 'acciones', botones: ['ver', 'editar', 'eliminar'], r: true },
         ],
-        filas: acuerdosMay, eliminarTipo: 'acuerdo', eliminarCampo: 'titulo',
+        filas: acuerdosMay, editar: 'acuerdo', eliminarTipo: 'acuerdo', eliminarCampo: 'titulo',
         detalle: { titulo: (a) => `Acuerdo mayorista #${a.n}`, html: detalleAcuerdo } },
       { id: 'clientes', t: 'Clientes mayoristas', icono: 'users', vista: 'tabla', paginador: 'simple',
+        panel: 'Clientes mayoristas', accionesEnCabecera: true,
         filtros: [{ tipo: 'buscar', ph: 'Buscar por RUC, DNI o razón social' }],
         acciones: [{ t: 'Nuevo cliente', tipo: 'primary', abre: 'cliente' }],
         columnas: [
@@ -964,7 +971,8 @@ window.MODULOS = window.MODULOS || {};
         detalle: { titulo: () => 'Cliente mayorista', ancho: 'mid', html: detalleClienteMay } },
     ],
     formularios: {
-      acuerdo: { titulo: 'Nuevo acuerdo mayorista', ancho: 'wide', enviar: 'Guardar acuerdo', aviso: 'Acuerdo guardado (datos de ejemplo).', html: formAcuerdo, init: initAcuerdo },
+      acuerdo: { titulo: (a) => a ? `Editar acuerdo mayorista #${a.n}` : 'Nuevo acuerdo mayorista', ancho: 'wide', enviar: 'Guardar acuerdo',
+        aviso: (a) => a ? 'Cambios del acuerdo guardados (datos de ejemplo).' : 'Acuerdo guardado (datos de ejemplo).', html: formAcuerdo, init: initAcuerdo },
       cliente: { titulo: (c) => (c ? 'Editar cliente mayorista' : 'Nuevo cliente mayorista'), enviar: 'Guardar cliente',
         aviso: (c) => (c ? 'Cambios del cliente guardados (datos de ejemplo).' : 'Cliente guardado (datos de ejemplo).'), html: formClienteMay, init: initClienteMay },
     },

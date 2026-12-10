@@ -170,6 +170,7 @@
         background: var(--surface);
         transition: transform 160ms var(--ease-out);
       }
+      a.btn { color: inherit; text-decoration: none; }
       .btn svg {
         width: 16px;
         height: 16px;
@@ -657,7 +658,7 @@
           </div>
           <div class="actions">
             <span class="status">Caja abierta</span>
-            <button class="btn">
+            <a class="btn" href="rendiciones.html">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -673,7 +674,7 @@
                 />
                 <path d="M3 10h18" /></svg
               >Registrar gasto
-            </button>
+            </a>
             <button class="btn primary">
               <svg
                 viewBox="0 0 24 24"
@@ -699,7 +700,7 @@
             <div class="label">
               Eventos hoy <span class="tag neutral">Calendario</span>
             </div>
-            <div class="value num">4</div>
+            <div class="value num" id="eventos-hoy"></div>
             <div class="sub">Operaciones programadas</div>
           </div>
           <div class="kpi">
@@ -709,7 +710,7 @@
             <div class="value">En control</div>
             <div class="sub">Disponible para revisión</div>
           </div>
-          <div class="kpi">
+          <div class="kpi" id="proveedores-kpi">
             <div class="label">
               Proveedores <span class="tag neutral">B2B</span>
             </div>
@@ -765,30 +766,11 @@
               <div class="panel-head">
                 <div>
                   <h2>Agenda del día</h2>
-                  <div class="meta">Próximas operaciones</div>
+                  <div class="meta" id="agenda-fecha"></div>
                 </div>
-                <a class="link" href="calendario.html">Ver todo</a>
+                <a class="link" href="calendario.html?vista=dia">Ver todo</a>
               </div>
-              <a class="agenda-row" href="calendario.html">
-                <span class="hora num">13:00</span>
-                <span class="txt"><b>Cumpleaños: reu fin de año (40 niños)</b><small>Primavera · Salón 3 - Nebulosa</small></span>
-                <span class="tag">confirmado</span>
-              </a>
-              <a class="agenda-row" href="calendario.html">
-                <span class="hora num">15:30</span>
-                <span class="txt"><b>Cumpleaños: VINCENSO (20 niños)</b><small>Primavera · Salón 3 - Nebulosa</small></span>
-                <span class="tag">confirmado</span>
-              </a>
-              <a class="agenda-row" href="calendario.html">
-                <span class="hora num">19:00</span>
-                <span class="txt"><b>CAYETANA (15 niños)</b><small>Primavera · Salón 3 - Nebulosa</small></span>
-                <span class="tag">confirmado</span>
-              </a>
-              <a class="agenda-row" href="calendario.html">
-                <span class="hora num">19:00</span>
-                <span class="txt"><b>SOFIA (15 niños)</b><small>Primavera · Salón 1 - Cometa</small></span>
-                <span class="tag">confirmado</span>
-              </a>
+              <div id="agenda-lista"></div>
             </section>
 
             <section class="panel">
@@ -796,7 +778,7 @@
                 <h2>Últimas ventas</h2>
                 <a
                   class="link"
-                  href="historial-ventas.html"
+                  id="ver-historial" hidden
                   >Ver historial</a
                 >
               </div>
@@ -833,14 +815,7 @@
                   <div class="meta">Confirma el estado antes de operar</div>
                 </div>
               </div>
-              <div class="site">
-                <span class="dot"></span><span class="name">La Molina</span
-                ><span class="meta">1 salón</span>
-              </div>
-              <div class="site">
-                <span class="dot"></span><span class="name">Primavera</span
-                ><span class="meta">4 salones</span>
-              </div>
+              <div id="sedes-lista"></div>
               <div class="secure">
                 <svg
                   viewBox="0 0 24 24"
@@ -859,7 +834,59 @@
       </main>
     </div>
 
+    <script src="modulos-datos.js"></script>
     <script>
+      const publicados = document.documentElement.dataset.modulosPublicados?.split(' ');
+      if (!publicados || publicados.includes('historial-ventas.html')) {
+        const historial = document.getElementById('ver-historial');
+        historial.href = 'historial-ventas.html';
+        historial.hidden = false;
+      }
+      if (publicados && !publicados.includes('proveedores.html')) {
+        document.getElementById('proveedores-kpi').remove();
+      }
+
+      const agenda = window.MODULOS.calendario.tabs[0];
+      const eventosHoy = agenda.eventos
+        .filter((evento) => evento.d === agenda.hoy)
+        .sort((a, b) => a.h.localeCompare(b.h, 'es'));
+      document.getElementById('agenda-fecha').textContent =
+        new Intl.DateTimeFormat('es-PE', { dateStyle: 'long' })
+          .format(new Date(agenda.hoy + 'T12:00:00'));
+      document.getElementById('eventos-hoy').textContent = eventosHoy.length;
+      const agendaLista = document.getElementById('agenda-lista');
+      if (!eventosHoy.length) {
+        const vacio = document.createElement('p');
+        vacio.className = 'agenda-row';
+        vacio.textContent = 'No hay eventos programados para este día.';
+        agendaLista.append(vacio);
+      }
+      for (const evento of eventosHoy) {
+        const fila = document.createElement('a');
+        fila.className = 'agenda-row';
+        fila.href = 'calendario.html?vista=dia';
+        fila.innerHTML = '<span class="hora num"></span><span class="txt"><b></b><small></small></span><span class="tag"></span>';
+        fila.querySelector('.hora').textContent = evento.h;
+        fila.querySelector('b').textContent = evento.t;
+        fila.querySelector('small').textContent = evento.sede + ' · ' + evento.sala;
+        fila.querySelector('.tag').textContent = evento.estado;
+        agendaLista.append(fila);
+      }
+
+      const salones = new Map();
+      for (const sala of agenda.salas) {
+        salones.set(sala.sede, (salones.get(sala.sede) || 0) + 1);
+      }
+      const sedesLista = document.getElementById('sedes-lista');
+      for (const [sede, cantidad] of salones) {
+        const fila = document.createElement('div');
+        fila.className = 'site';
+        fila.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="name"></span><span class="meta"></span>';
+        fila.querySelector('.name').textContent = sede;
+        fila.querySelector('.meta').textContent = cantidad === 1 ? '1 salón' : cantidad + ' salones';
+        sedesLista.append(fila);
+      }
+
       const I = {
         cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 8H6"/>',
         history:
@@ -932,7 +959,10 @@
           ['Analitica', 'chart', 'analitica.html'],
           ['Configuracion', 'gear', 'configuracion-usuarios.html'],
         ]],
-      ];
+      ].map(([nombre, modulos]) => [
+        nombre,
+        modulos.filter(([, , href]) => !publicados || publicados.includes(href)),
+      ]).filter(([, modulos]) => modulos.length);
       // Cada módulo abre su pantalla
       document.getElementById('groups').addEventListener('click', (e) => {
         const m = e.target.closest('.mod[data-href]');
